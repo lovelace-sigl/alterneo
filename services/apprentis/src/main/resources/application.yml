@@ -16,16 +16,16 @@ management:
         enabled: true
       show-details: never
 
-  keycloak:
-    server-url: ${KEYCLOAK_SERVER_URL:http://keycloak:8180}
-    realm: ${KEYCLOAK_REALM:alterneo}
+keycloak:
+  server-url: ${KEYCLOAK_SERVER_URL:http://keycloak:8180}
+  realm: ${KEYCLOAK_REALM:alterneo}
 
-    admin:
-      client-id: ${KEYCLOAK_ADMIN_CLIENT_ID:alterneo-admin-api}
-      client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:dfPPQ31PdKBrgWzvdG8zi99ijTPHTjZC}
+  admin:
+    client-id: ${KEYCLOAK_ADMIN_CLIENT_ID:alterneo-admin-api}
+    client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:dfPPQ31PdKBrgWzvdG8zi99ijTPHTjZC}
 
-    # Adresse interne Docker pour récupérer les clés publiques JWT
-    jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://keycloak:8180/realms/alterneo/protocol/openid-connect/certs}
+  # Adresse interne Docker pour récupérer les clés publiques JWT
+  jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://keycloak:8180/realms/alterneo/protocol/openid-connect/certs}
 
-    # Doit correspondre exactement au champ iss du JWT
-    issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/alterneo}
+  # Doit correspondre exactement au champ iss du JWT
+  issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/alterneo}
