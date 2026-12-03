@@ -50,11 +50,47 @@
     }
   ],
 
+  
   "roles": {
-    "realm": []
+    "realm": [
+      {
+        "name": "ADMIN",
+        "description": "Administrateur de la plateforme Alterneo"
+      },
+      {
+        "name": "CHEF_PROJET",
+        "description": "Responsable du pilotage des projets"
+      },
+      {
+        "name": "MAITRE_APPRENTISSAGE",
+        "description": "Responsable de l'encadrement des apprentis"
+      },
+      {
+        "name": "COLLABORATEUR",
+        "description": "Collaborateur de l'entreprise"
+      },
+       {
+        "name": "APPRENTI",
+        "description": "Alternant entre école et entreprise"
+      }, 
+       {
+        "name": "RH",
+        "description": "Ressources humaines de l'entreprise"
+      },
+       {
+        "name": "ECOLE",
+        "description": "Contact de l'école de l'apprenti"
+      },
+      {
+        "name": "DIRECTION",
+        "description": "Direction de l'entreprise"
+      }
+    ]
   },
 
   "groups": [],
 
   "users": []
+  
+  
 }
