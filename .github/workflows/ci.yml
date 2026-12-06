@@ -1,3 +1,4 @@
+
 # ---------------------------------------------------------------------------
 # Intégration continue — Alterneo
 #
@@ -65,7 +66,7 @@ jobs:
             # appreciations:
             #   - 'services/appreciations/**'
             #   - 'pom.xml'
-            # notifications:
+            # notifications:  
             #   - 'services/notifications/**'
             #   - 'pom.xml'
 
