@@ -23,6 +23,9 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class UtilisateurControllerTest {
 
+    private static final String USER_ID =
+            "37ef46fa-2067-4eb8-8360-bbdace529493";
+
     @Mock
     private KeycloakAdminService keycloakAdminService;
 
@@ -41,7 +44,7 @@ class UtilisateurControllerTest {
         );
 
         UserResponse userResponse = new UserResponse(
-                "user-123",
+                USER_ID,
                 "jdupont",
                 "jdupont@example.com",
                 "Jean",
@@ -64,7 +67,7 @@ class UtilisateurControllerTest {
         assertNotNull(response.getBody());
 
         assertEquals(
-                "user-123",
+                USER_ID,
                 response.getBody().id()
         );
 
@@ -77,17 +80,14 @@ class UtilisateurControllerTest {
                 .createUser(request);
     }
 
-
     @Test
     void disableUser_shouldReturn204_whenAccountIsDisabled() {
 
-        String userId = "user-123";
-
         doNothing().when(keycloakAdminService)
-                .disableUser(userId);
+                .disableUser(USER_ID);
 
         ResponseEntity<Void> response =
-                utilisateurController.disableUser(userId);
+                utilisateurController.disableUser(USER_ID);
 
         assertEquals(
                 HttpStatus.NO_CONTENT,
@@ -97,7 +97,6 @@ class UtilisateurControllerTest {
         assertNull(response.getBody());
 
         verify(keycloakAdminService, times(1))
-                .disableUser(userId);
+                .disableUser(USER_ID);
     }
-
 }
