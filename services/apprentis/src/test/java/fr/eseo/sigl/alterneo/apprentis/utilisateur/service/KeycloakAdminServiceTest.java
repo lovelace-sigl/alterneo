@@ -36,6 +36,11 @@ class KeycloakAdminServiceTest {
     private static final String ADMIN_USERS_URL =
             SERVER_URL + "/admin/realms/" + REALM + "/users";
 
+    private static final String USER_ID = "user-123";
+
+    private static final String USER_URL =
+            ADMIN_USERS_URL + "/" + USER_ID;
+
     private RestClient.Builder restClientBuilder;
 
     private MockRestServiceServer mockServer;
@@ -298,4 +303,109 @@ class KeycloakAdminServiceTest {
 
         mockServer.verify();
     }
+
+
+    @Test
+    void disableUser_shouldDisableAccount_whenRequestIsSuccessful() {
+
+        expectAdminToken();
+
+        // Récupération de l'utilisateur
+        mockServer.expect(requestTo(USER_URL))
+                .andExpect(method(HttpMethod.GET))
+                .andExpect(header(
+                        HttpHeaders.AUTHORIZATION,
+                        "Bearer admin-token"
+                ))
+                .andRespond(withSuccess(
+                        """
+                        {
+                            "id": "user-123",
+                            "username": "jdupont",
+                            "enabled": true
+                        }
+                        """,
+                        MediaType.APPLICATION_JSON
+                ));
+
+        // Mise à jour de son statut
+        mockServer.expect(requestTo(USER_URL))
+                .andExpect(method(HttpMethod.PUT))
+                .andExpect(header(
+                        HttpHeaders.AUTHORIZATION,
+                        "Bearer admin-token"
+                ))
+                .andExpect(content().contentTypeCompatibleWith(
+                        MediaType.APPLICATION_JSON
+                ))
+                .andExpect(jsonPath("$.enabled").value(false))
+                .andRespond(withStatus(HttpStatus.NO_CONTENT));
+
+        assertDoesNotThrow(() -> service.disableUser(USER_ID));
+
+        mockServer.verify();
+    }
+
+    @Test
+    void disableUser_shouldThrowException_whenTokenRequestFails() {
+
+        mockServer.expect(requestTo(TOKEN_URL))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withStatus(HttpStatus.UNAUTHORIZED));
+
+        assertThrows(
+                KeycloakException.class,
+                () -> service.disableUser(USER_ID)
+        );
+
+        mockServer.verify();
+    }
+
+    @Test
+    void disableUser_shouldThrowException_whenUserDoesNotExist() {
+
+        expectAdminToken();
+
+        mockServer.expect(requestTo(USER_URL))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withStatus(HttpStatus.NOT_FOUND));
+
+        assertThrows(
+                KeycloakException.class,
+                () -> service.disableUser(USER_ID)
+        );
+
+        mockServer.verify();
+    }
+
+    @Test
+    void disableUser_shouldThrowException_whenKeycloakRefusesUpdate() {
+
+        expectAdminToken();
+
+        mockServer.expect(requestTo(USER_URL))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess(
+                        """
+                        {
+                            "id": "user-123",
+                            "username": "jdupont",
+                            "enabled": true
+                        }
+                        """,
+                        MediaType.APPLICATION_JSON
+                ));
+
+        mockServer.expect(requestTo(USER_URL))
+                .andExpect(method(HttpMethod.PUT))
+                .andRespond(withStatus(HttpStatus.FORBIDDEN));
+
+        assertThrows(
+                KeycloakException.class,
+                () -> service.disableUser(USER_ID)
+        );
+
+        mockServer.verify();
+    }
+
 }

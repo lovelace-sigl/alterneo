@@ -202,5 +202,50 @@ public class KeycloakAdminService {
                     e
             );
         }
+
+    }
+
+
+    public void disableUser(String userId) {
+        String token = getAdminAccessToken();
+
+        String userUri = serverUrl + "/admin/realms/" + realm
+                + "/users/" + userId;
+
+        try {
+            // 1. Récupérer les informations actuelles de l'utilisateur
+            Map<String, Object> userRepresentation = restClient.get()
+                    .uri(userUri)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<>() {});
+
+            if (userRepresentation == null) {
+                throw new KeycloakException(
+                        "Utilisateur introuvable dans Keycloak."
+                );
+            }
+
+            // 2. Modifier uniquement le statut du compte
+            userRepresentation.put("enabled", false);
+
+            // 3. Mettre à jour l'utilisateur dans Keycloak
+            restClient.put()
+                    .uri(userUri)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(userRepresentation)
+                    .retrieve()
+                    .toBodilessEntity();
+
+        } catch (RestClientResponseException e) {
+            throw new KeycloakException(
+                    "Impossible de désactiver l'utilisateur. Code HTTP : "
+                            + e.getStatusCode()
+                            + ". Réponse Keycloak : "
+                            + e.getResponseBodyAsString(),
+                    e
+            );
+        }
     }
 }

@@ -76,4 +76,28 @@ class UtilisateurControllerTest {
         verify(keycloakAdminService, times(1))
                 .createUser(request);
     }
+
+
+    @Test
+    void disableUser_shouldReturn204_whenAccountIsDisabled() {
+
+        String userId = "user-123";
+
+        doNothing().when(keycloakAdminService)
+                .disableUser(userId);
+
+        ResponseEntity<Void> response =
+                utilisateurController.disableUser(userId);
+
+        assertEquals(
+                HttpStatus.NO_CONTENT,
+                response.getStatusCode()
+        );
+
+        assertNull(response.getBody());
+
+        verify(keycloakAdminService, times(1))
+                .disableUser(userId);
+    }
+
 }
