@@ -20,7 +20,7 @@ class ContactControllerTest {
         Long ecoleId = ecoles.save(new Ecole("ESEO", "Angers")).getId();
         var controller = new ContactController(contacts, ecoles);
         var demande = new ContactRequest("Leroy", "Anne", "anne@eseo.fr", null,
-                TypeContact.RESPONSABLE_PEDAGOGIQUE);
+                TypeContact.RESPONSABLE_ALTERNANCE);
 
         assertEquals(201, controller.enregistrer(ecoleId, demande).getStatusCode().value());
         assertEquals(409, controller.enregistrer(ecoleId, demande).getStatusCode().value());
@@ -31,7 +31,7 @@ class ContactControllerTest {
     void refuseUneEcoleInconnueOuUnChampManquant() {
         var controller = new ContactController(contacts, ecoles);
         var valide = new ContactRequest("Leroy", "Anne", "anne@eseo.fr", null,
-                TypeContact.TUTEUR_ECOLE);
+                TypeContact.TUTEUR_PEDAGOGIQUE);
         var sansType = new ContactRequest("Leroy", "Anne", "anne@eseo.fr", null, null);
 
         assertThrows(IllegalArgumentException.class, () -> controller.enregistrer(999L, valide));
