@@ -1,3 +1,4 @@
+
 # ---------------------------------------------------------------------------
 # Intégration continue — Alterneo
 #
@@ -50,9 +51,9 @@ jobs:
             apprentis:
               - 'services/apprentis/**'
               - 'pom.xml'
-            # gateway:
-            #   - 'services/gateway/**'
-            #   - 'pom.xml'
+            gateway:
+              - 'services/gateway/**'
+              - 'pom.xml'
             # projets:
             #   - 'services/projets/**'
             #   - 'pom.xml'
@@ -65,7 +66,7 @@ jobs:
             # appreciations:
             #   - 'services/appreciations/**'
             #   - 'pom.xml'
-            # notifications:
+            # notifications:  
             #   - 'services/notifications/**'
             #   - 'pom.xml'
 
