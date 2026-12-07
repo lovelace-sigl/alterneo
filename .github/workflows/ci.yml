@@ -90,8 +90,13 @@ jobs:
           java-version: '21'
           cache: maven
 
+      # Même précaution que dans le workflow de déploiement : la valeur passe
+      # par une variable d'environnement plutôt que par une interpolation
+      # ${{ }} dans le texte du script.
       - name: Compiler et tester
-        run: mvn -B -pl services/${{ matrix.service }} -am verify
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: mvn -B -pl "services/$SERVICE" -am verify
 
   # --- 3. Analyse SonarQube Cloud ------------------------------------------
   analyse:
@@ -145,12 +150,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Vérifier que tout est au vert
+        env:
+          RESULTAT_BUILD: ${{ needs.build.result }}
+          RESULTAT_ANALYSE: ${{ needs.analyse.result }}
         run: |
-          build="${{ needs.build.result }}"
-          analyse="${{ needs.analyse.result }}"
-          echo "build=$build  analyse=$analyse"
+          echo "build=$RESULTAT_BUILD  analyse=$RESULTAT_ANALYSE"
           # 'skipped' = aucun service touché (ex. pull request de docs).
-          for resultat in "$build" "$analyse"; do
+          for resultat in "$RESULTAT_BUILD" "$RESULTAT_ANALYSE"; do
             if [ "$resultat" = "failure" ] || [ "$resultat" = "cancelled" ]; then
               echo "Intégration continue en échec."
               exit 1

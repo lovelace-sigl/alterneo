@@ -43,12 +43,24 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      # Les valeurs passent par des VARIABLES D'ENVIRONNEMENT, et non par une
+      # interpolation ${{ }} à l'intérieur du script.
+      #
+      # GitHub remplace une expression ${{ }} dans le TEXTE du script avant de
+      # l'exécuter : le secret se retrouve alors dans le script lui-même, et une
+      # valeur contenant un caractère interprété par le shell pourrait y injecter
+      # une commande. En passant par env, le shell lit la valeur au moment de
+      # l'exécution et elle n'apparaît jamais dans le texte du script.
       - name: Construire et pousser l'image sur ghcr.io
+        env:
+          GHCR_JETON: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_UTILISATEUR: ${{ github.actor }}
+          SHA: ${{ github.sha }}
         run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          echo "$GHCR_JETON" | docker login ghcr.io -u "$GHCR_UTILISATEUR" --password-stdin
           docker build -f services/apprentis/Dockerfile \
-            -t "$IMAGE:${{ github.sha }}" -t "$IMAGE:latest" .
-          docker push "$IMAGE:${{ github.sha }}"
+            -t "$IMAGE:$SHA" -t "$IMAGE:latest" .
+          docker push "$IMAGE:$SHA"
           docker push "$IMAGE:latest"
 
       - name: Connexion à Azure (OIDC, sans secret)
@@ -59,10 +71,12 @@ jobs:
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
       - name: Déployer la nouvelle image sur Container Apps
+        env:
+          SHA: ${{ github.sha }}
         run: |
           az containerapp update \
             --name apprentis --resource-group alterneo-recette \
-            --image "$IMAGE:${{ github.sha }}"
+            --image "$IMAGE:$SHA"
 
       - name: Afficher l'URL
         run: |
