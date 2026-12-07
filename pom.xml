@@ -43,8 +43,9 @@
 
   <modules>
     <module>services/apprentis</module>
+    <module>services/gateway</module>
     <!-- Les autres services s'ajoutent ici au fur et à mesure :
-         gateway, projets, ressources, reunions, appreciations, notifications -->
+         projets, ressources, reunions, appreciations, notifications -->
   </modules>
 
   <build>

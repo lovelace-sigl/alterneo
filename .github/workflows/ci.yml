@@ -51,9 +51,9 @@ jobs:
             apprentis:
               - 'services/apprentis/**'
               - 'pom.xml'
-            # gateway:
-            #   - 'services/gateway/**'
-            #   - 'pom.xml'
+            gateway:
+              - 'services/gateway/**'
+              - 'pom.xml'
             # projets:
             #   - 'services/projets/**'
             #   - 'pom.xml'

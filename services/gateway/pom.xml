@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <!--
+    Passerelle d'API — seul composant exposé de la plate-forme.
+
+    Elle route /api/<service> vers le bon microservice et vérifie le jeton
+    JWT. Elle n'autorise pas : savoir QUI appelle est son rôle, savoir ce
+    que l'appelant a le droit de voir est celui des services, qui seuls
+    détiennent la donnée.
+
+    La gestion des versions Spring Cloud est déclarée ICI, et non dans le
+    pom parent : aucun autre module n'en a besoin, et le parent reste ainsi
+    limité à ce qui est commun à tous.
+  -->
+  <parent>
+    <groupId>fr.eseo.sigl</groupId>
+    <artifactId>alterneo</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <relativePath>../../pom.xml</relativePath>
+  </parent>
+
+  <artifactId>gateway</artifactId>
+  <name>Alterneo — Passerelle d'API</name>
+  <description>Point d'entrée unique : routage et validation des jetons</description>
+
+  <properties>
+    <!-- Spring Cloud 2024.0.x est la ligne qui correspond à Spring Boot 3.4.x.
+         Changer de version de Spring Boot dans le pom parent impose de
+         changer celle-ci : le tableau de correspondance est sur
+         https://spring.io/projects/spring-cloud -->
+    <spring-cloud.version>2024.0.0</spring-cloud.version>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.springframework.cloud</groupId>
+        <artifactId>spring-cloud-dependencies</artifactId>
+        <version>${spring-cloud.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <!-- La passerelle elle-même. Elle est RÉACTIVE (WebFlux) : toute la
+         configuration de sécurité suit le modèle réactif, pas le modèle
+         servlet des exemples que l'on trouve le plus souvent. -->
+    <dependency>
+      <groupId>org.springframework.cloud</groupId>
+      <artifactId>spring-cloud-starter-gateway</artifactId>
+    </dependency>
+
+    <!-- Validation du jeton JWT, en version réactive. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-security</artifactId>
+    </dependency>
+
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-actuator</artifactId>
+    </dependency>
+
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.security</groupId>
+      <artifactId>spring-security-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.projectreactor</groupId>
+      <artifactId>reactor-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
+
+</project>
