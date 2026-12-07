@@ -35,4 +35,17 @@ public class UtilisateurController {
                 .status(HttpStatus.CREATED)
                 .body(createdUser);
     }
+
+    /**
+     * A02 : désactiver un compte utilisateur sans le supprimer.
+     */
+    @PatchMapping("/{userId}/disable")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> disableUser(
+            @PathVariable String userId
+    ) {
+        keycloakAdminService.disableUser(userId);
+
+        return ResponseEntity.noContent().build();
+    }
 }
