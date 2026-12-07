@@ -1,6 +1,7 @@
 package fr.eseo.sigl.alterneo.gateway.web;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -26,27 +27,53 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class MoiController {
 
+    /** Valeur renvoyée pour « expire dans » quand le jeton ne porte pas d'expiration. */
+    static final long SANS_EXPIRATION = -1L;
+
     @GetMapping(value = "/api/moi", produces = MediaType.APPLICATION_JSON_VALUE)
     public Map<String, Object> moi(@AuthenticationPrincipal Jwt jwt) {
 
-        // Keycloak range les rôles du realm dans realm_access.roles.
-        Object realmAccess = jwt.getClaim("realm_access");
-        List<String> roles = List.of();
-        if (realmAccess instanceof Map<?, ?> acces
-                && acces.get("roles") instanceof List<?> liste) {
-            roles = liste.stream().map(String::valueOf).toList();
-        }
-
         Instant expiration = jwt.getExpiresAt();
 
-        return Map.of(
-                "sujet", jwt.getSubject(),
-                "utilisateur", String.valueOf(jwt.getClaims().getOrDefault("preferred_username", "")),
-                "courriel", String.valueOf(jwt.getClaims().getOrDefault("email", "")),
-                "emetteur", String.valueOf(jwt.getIssuer()),
-                "roles", roles,
-                "expireLe", expiration == null ? "" : expiration.toString(),
-                "expireDansSecondes",
-                        expiration == null ? -1 : Math.max(0, expiration.getEpochSecond() - Instant.now().getEpochSecond()));
+        // LinkedHashMap et non Map.of : l'ordre des clés reste lisible, et
+        // surtout Map.of refuse les valeurs nulles — un jeton sans sujet ou
+        // sans émetteur ferait alors échouer l'appel par une exception plutôt
+        // que par une réponse exploitable.
+        Map<String, Object> reponse = new LinkedHashMap<>();
+        reponse.put("sujet", texte(jwt.getSubject()));
+        reponse.put("utilisateur", texte(jwt.getClaims().get("preferred_username")));
+        reponse.put("courriel", texte(jwt.getClaims().get("email")));
+        reponse.put("emetteur", texte(jwt.getIssuer()));
+        reponse.put("roles", rolesDuRealm(jwt));
+        reponse.put("expireLe", expiration == null ? "" : expiration.toString());
+        reponse.put("expireDansSecondes", secondesRestantes(expiration));
+        return reponse;
+    }
+
+    /**
+     * Extrait les rôles que Keycloak range dans {@code realm_access.roles}.
+     * Renvoie une liste vide, jamais {@code null}, si la structure attendue
+     * est absente — ce qui arrive avec un jeton émis par un autre fournisseur,
+     * ou par un client à qui le mapper de rôles n'a pas été attribué.
+     */
+    private static List<String> rolesDuRealm(Jwt jwt) {
+        Object realmAccess = jwt.getClaim("realm_access");
+        if (realmAccess instanceof Map<?, ?> acces
+                && acces.get("roles") instanceof List<?> liste) {
+            return liste.stream().map(String::valueOf).toList();
+        }
+        return List.of();
+    }
+
+    /** Secondes restantes avant expiration, jamais négatif. */
+    private static long secondesRestantes(Instant expiration) {
+        if (expiration == null) {
+            return SANS_EXPIRATION;
+        }
+        return Math.max(0L, expiration.getEpochSecond() - Instant.now().getEpochSecond());
+    }
+
+    private static String texte(Object valeur) {
+        return valeur == null ? "" : String.valueOf(valeur);
     }
 }
