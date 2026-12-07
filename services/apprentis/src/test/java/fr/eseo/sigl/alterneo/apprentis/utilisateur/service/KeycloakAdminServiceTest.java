@@ -15,6 +15,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
+import java.util.UUID;
 
 import java.net.URI;
 import java.util.Set;
@@ -57,6 +58,8 @@ class KeycloakAdminServiceTest {
     private MockRestServiceServer mockServer;
 
     private KeycloakAdminService service;
+    private static final String RESET_PASSWORD_URL =
+            ADMIN_USERS_URL + "/" + USER_ID + "/execute-actions-email";
 
     @BeforeEach
     void setUp() {
@@ -241,9 +244,6 @@ class KeycloakAdminServiceTest {
     @Test
     void createUser_shouldThrowException_whenRolesAreEmpty() {
 
-        expectAdminToken();
-        expectUserCreation();
-
         CreateUserRequest request = new CreateUserRequest(
                 "jdupont",
                 "jdupont@example.com",
@@ -252,8 +252,8 @@ class KeycloakAdminServiceTest {
                 Set.of()
         );
 
-        KeycloakException exception = assertThrows(
-                KeycloakException.class,
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
                 () -> service.createUser(request)
         );
 
@@ -265,6 +265,7 @@ class KeycloakAdminServiceTest {
 
         mockServer.verify();
     }
+
 
     @Test
     void createUser_shouldThrowException_whenRoleRetrievalFails() {
@@ -417,4 +418,73 @@ class KeycloakAdminServiceTest {
 
         mockServer.verify();
     }
+
+
+    @Test
+    void resetUserPassword_shouldSendEmail_whenRequestIsSuccessful() {
+
+        expectAdminToken();
+
+        mockServer.expect(requestTo(RESET_PASSWORD_URL))
+                .andExpect(method(HttpMethod.PUT))
+                .andExpect(header(
+                        HttpHeaders.AUTHORIZATION,
+                        "Bearer admin-token"
+                ))
+                .andExpect(content().contentTypeCompatibleWith(
+                        MediaType.APPLICATION_JSON
+                ))
+                .andExpect(content().json("[\"UPDATE_PASSWORD\"]"))
+                .andRespond(withStatus(HttpStatus.NO_CONTENT));
+
+        assertDoesNotThrow(
+                () -> service.resetUserPassword(UUID.fromString(USER_ID))
+        );
+
+        mockServer.verify();
+    }
+
+    @Test
+    void resetUserPassword_shouldThrowException_whenTokenRequestFails() {
+
+        mockServer.expect(requestTo(TOKEN_URL))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withStatus(HttpStatus.UNAUTHORIZED));
+
+        assertThrows(
+                KeycloakException.class,
+                () -> service.resetUserPassword(UUID.fromString(USER_ID))
+        );
+
+        mockServer.verify();
+    }
+
+    @Test
+    void resetUserPassword_shouldThrowException_whenKeycloakRefusesRequest() {
+
+        expectAdminToken();
+
+        mockServer.expect(requestTo(RESET_PASSWORD_URL))
+                .andExpect(method(HttpMethod.PUT))
+                .andRespond(withStatus(HttpStatus.FORBIDDEN));
+
+        assertThrows(
+                KeycloakException.class,
+                () -> service.resetUserPassword(UUID.fromString(USER_ID))
+        );
+
+        mockServer.verify();
+    }
+
+    @Test
+    void resetUserPassword_shouldThrowException_whenUserIdIsNull() {
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.resetUserPassword(null)
+        );
+
+        mockServer.verify();
+    }
+
 }
