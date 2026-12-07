@@ -73,7 +73,10 @@ services:
         condition: service_healthy
 
     ports:
-      - "8081:8081"
+      # Le port exposé sur le poste est réglable dans .env, pour cohabiter
+      # avec un autre service qui occuperait déjà 8081. À l'intérieur du
+      # réseau Docker, le service reste joignable sur apprentis:8081.
+      - "${APPRENTIS_PORT:-8081}:8081"
 
     environment:
       APPRENTIS_PORT: 8081
