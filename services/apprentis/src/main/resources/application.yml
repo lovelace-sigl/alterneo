@@ -26,7 +26,7 @@ keycloak:
 
   admin:
     client-id: ${KEYCLOAK_ADMIN_CLIENT_ID:alterneo-admin-api}
-    client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:dfPPQ31PdKBrgWzvdG8zi99ijTPHTjZC}
+    client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET}
 
   # Adresse interne Docker pour récupérer les clés publiques JWT
   jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://keycloak:8180/realms/alterneo/protocol/openid-connect/certs}
