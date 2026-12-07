@@ -17,6 +17,9 @@ import org.springframework.web.client.RestClientResponseException;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
+import java.net.URI;
+import org.springframework.web.util.UriComponentsBuilder;
 
 @Service
 public class KeycloakAdminService {
@@ -202,5 +205,73 @@ public class KeycloakAdminService {
                     e
             );
         }
+
     }
+
+
+
+    public void disableUser(String userId) {
+
+        // 1. Vérifier le format de l'identifiant Keycloak
+        try {
+            UUID parsedId = UUID.fromString(userId);
+
+            if (!parsedId.toString().equalsIgnoreCase(userId)) {
+                throw new IllegalArgumentException();
+            }
+
+        } catch (IllegalArgumentException | NullPointerException e) {
+            throw new IllegalArgumentException(
+                    "L'identifiant utilisateur est invalide."
+            );
+        }
+
+        // 2. Construire une URI en encodant chaque segment
+        URI userUri = UriComponentsBuilder
+                .fromUriString(serverUrl)
+                .pathSegment("admin", "realms", realm, "users", userId)
+                .build()
+                .encode()
+                .toUri();
+
+        // 3. Récupérer le token administrateur
+        String token = getAdminAccessToken();
+
+        try {
+            // 4. Récupérer les informations de l'utilisateur
+            Map<String, Object> userRepresentation = restClient.get()
+                    .uri(userUri)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<>() {});
+
+            if (userRepresentation == null) {
+                throw new KeycloakException(
+                        "Utilisateur introuvable dans Keycloak."
+                );
+            }
+
+            // 5. Désactiver le compte
+            userRepresentation.put("enabled", false);
+
+            restClient.put()
+                    .uri(userUri)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(userRepresentation)
+                    .retrieve()
+                    .toBodilessEntity();
+
+        } catch (RestClientResponseException e) {
+            throw new KeycloakException(
+                    "Impossible de désactiver l'utilisateur. Code HTTP : "
+                            + e.getStatusCode()
+                            + ". Réponse Keycloak : "
+                            + e.getResponseBodyAsString(),
+                    e
+            );
+        }
+    }
+
 }
+
