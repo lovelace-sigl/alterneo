@@ -1,9 +1,13 @@
 server:
   port: ${APPRENTIS_PORT:8081}
-
+  
 spring:
   application:
     name: apprentis
+
+  jpa:
+    hibernate:
+      ddl-auto: update
 
 management:
   endpoints:
