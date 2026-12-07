@@ -1,0 +1,80 @@
+# ---------------------------------------------------------------------------
+# Passerelle d'API — Alterneo
+#
+# Aucune adresse n'est codée en dur : chaque valeur vient d'une variable
+# d'environnement, avec le nom Docker en valeur par défaut. Le même binaire
+# tourne donc en local et sur Azure, où les noms internes diffèrent.
+# ---------------------------------------------------------------------------
+server:
+  port: ${GATEWAY_PORT:8080}
+
+spring:
+  application:
+    name: gateway
+
+  cloud:
+    gateway:
+      routes:
+        # Une route par microservice. Les suivantes s'ajoutent ici au fur
+        # et à mesure : projets, ressources, reunions, appreciations,
+        # notifications.
+        - id: apprentis
+          uri: ${APPRENTIS_URI:http://apprentis:8081}
+          predicates:
+            - Path=/api/apprentis/**
+
+      # CORS déclaré ICI ET NULLE PART AILLEURS. Si un microservice le
+      # configure aussi, le navigateur reçoit les en-têtes en double et
+      # refuse la requête — panne difficile à diagnostiquer.
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: ${CORS_ORIGINS:http://localhost:5173}
+            allowedMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+            allowedHeaders: '*'
+            allowCredentials: true
+            maxAge: 3600
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # ------------------------------------------------------------------
+          # LE PIÈGE KEYCLOAK + DOCKER, ET SA SOLUTION
+          #
+          # Le navigateur obtient son jeton sur http://localhost:8180 : le
+          # jeton annonce donc « localhost:8180 » comme émetteur. Mais depuis
+          # le conteneur de la passerelle, Keycloak s'appelle « keycloak:8180 ».
+          #
+          # Si l'on ne renseignait qu'issuer-uri, deux choses casseraient :
+          #   · avec localhost  → la passerelle ne joindrait pas Keycloak
+          #   · avec keycloak   → l'émetteur du jeton ne correspondrait pas
+          #
+          # D'où la séparation des deux réglages :
+          #   issuer-uri   l'émetteur ATTENDU dans le jeton (vu du navigateur)
+          #   jwk-set-uri  l'adresse où CHERCHER les clés (vue du conteneur)
+          #
+          # Effet secondaire utile : renseigner jwk-set-uri supprime l'appel
+          # de découverte au démarrage. Le contexte Spring se charge donc
+          # sans Keycloak, et les tests tournent hors ligne.
+          # ------------------------------------------------------------------
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/alterneo}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://keycloak:8180/realms/alterneo/protocol/openid-connect/certs}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when-authorized
+
+logging:
+  level:
+    # Passer ces deux lignes à DEBUG quand une route ne part pas où l'on
+    # croit, ou qu'un jeton est refusé sans explication.
+    org.springframework.cloud.gateway: INFO
+    org.springframework.security: INFO
