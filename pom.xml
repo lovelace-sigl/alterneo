@@ -39,12 +39,21 @@
     <sonar.organization>lovelace-sigl</sonar.organization>
     <sonar.projectKey>lovelace-sigl_alterneo</sonar.projectKey>
     <sonar.host.url>https://sonarcloud.io</sonar.host.url>
+
+    <!-- La méthode main() d'une classe *Application est du code d'amorçage
+         Spring Boot : trois lignes sans logique, qu'aucun test utile ne
+         couvre. L'exiger ferait baisser la couverture de chaque service
+         sans rien apprendre sur sa qualité. Exclusion de la MESURE de
+         couverture uniquement : ces classes restent analysées pour les
+         bugs et la sécurité. -->
+    <sonar.coverage.exclusions>**/*Application.java</sonar.coverage.exclusions>
   </properties>
 
   <modules>
     <module>services/apprentis</module>
+    <module>services/gateway</module>
     <!-- Les autres services s'ajoutent ici au fur et à mesure :
-         gateway, projets, ressources, reunions, appreciations, notifications -->
+         projets, ressources, reunions, appreciations, notifications -->
   </modules>
 
   <build>

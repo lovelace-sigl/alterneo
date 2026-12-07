@@ -17,12 +17,25 @@ nécessaires pour lancer la plate-forme, tout se construit dans les conteneurs.
 ```bash
 git clone https://github.com/lovelace-sigl/alterneo.git
 cd alterneo
-cp .env.example .env        # puis remplace les « a_changer »
+# crée ici un fichier .env — voir juste en dessous
 docker compose up --build
 ```
 
-`cp .env.example .env` n'est pas optionnel : `docker compose` s'arrête avec un
-message explicite si les mots de passe sont absents.
+**Le fichier `.env` n'est pas versionné.** Son modèle est sur Confluence, page
+*Lancer la plate-forme en local* : copie-le à la racine du projet sous le nom
+`.env`, puis renseigne les valeurs. Ce n'est pas une étape optionnelle —
+`docker compose` s'arrête avec un message explicite si l'une des variables
+obligatoires est absente.
+
+Elles sont aujourd'hui au nombre de cinq : `POSTGRES_ADMIN_PASSWORD`,
+`SERVICE_DB_PASSWORD`, `KEYCLOAK_ADMIN_PASSWORD`, `KEYCLOAK_ADMIN_CLIENT_ID`
+et `KEYCLOAK_ADMIN_CLIENT_SECRET`.
+
+> **Si tu ajoutes une variable obligatoire à `docker-compose.yml`, ajoute-la
+> aussi au modèle sur Confluence, dans la même journée.** Rien ne le fait
+> automatiquement : un collègue qui repart d'un clone frais ne l'aurait pas, et
+> la plate-forme refuserait de démarrer chez lui seul, avec un message qui
+> désigne un fichier dont il n'a pas la dernière version.
 
 Vérifier que tout répond :
 

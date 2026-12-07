@@ -73,7 +73,10 @@ services:
         condition: service_healthy
 
     ports:
-      - "8081:8081"
+      # Le port exposé sur le poste est réglable dans .env, pour cohabiter
+      # avec un autre service qui occuperait déjà 8081. À l'intérieur du
+      # réseau Docker, le service reste joignable sur apprentis:8081.
+      - "${APPRENTIS_PORT:-8081}:8081"
 
     environment:
       APPRENTIS_PORT: 8081
@@ -105,6 +108,47 @@ services:
       retries: 5
       start_period: 30s
 
+    restart: unless-stopped
+
+  # --- Passerelle d'API ----------------------------------------------------
+  # Seul composant destiné à être exposé. En local, les microservices restent
+  # aussi joignables directement, pour le confort de développement ; en
+  # recette et en production ils passeront en réseau interne.
+  #
+  # Les noms des variables Keycloak sont ceux du service apprentis : un seul
+  # jeu de noms pour toute la plate-forme.
+  #
+  # Variable à ajouter au modèle .env sur Confluence : GATEWAY_PORT=8080
+  gateway:
+    build:
+      context: .
+      dockerfile: services/gateway/Dockerfile
+    image: alterneo/gateway:dev
+    container_name: alterneo-gateway
+    depends_on:
+      apprentis:
+        condition: service_healthy
+      keycloak:
+        # service_started et non service_healthy : la passerelle n'appelle
+        # Keycloak qu'à la première requête à valider, jamais au démarrage.
+        condition: service_started
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    environment:
+      GATEWAY_PORT: 8080
+      # Adresse des services, vue DEPUIS le réseau Docker.
+      APPRENTIS_URI: http://apprentis:8081
+      # Les clés publiques : adresse joignable depuis CE conteneur.
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8180/realms/alterneo/protocol/openid-connect/certs
+      # L'émetteur attendu dans le jeton : celui que voit le NAVIGATEUR.
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/alterneo
+      CORS_ORIGINS: http://localhost:5173
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 40s
     restart: unless-stopped
 
 # --- Volumes --------------------------------------------------------------
