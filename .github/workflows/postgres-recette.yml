@@ -1,0 +1,104 @@
+# ---------------------------------------------------------------------------
+# Arrêt et démarrage du serveur PostgreSQL de recette
+#
+# POURQUOI CE WORKFLOW EXISTE
+#   Le serveur PostgreSQL est la seule ressource facturée du projet :
+#   ~17 €/mois allumé en permanence, ~3 €/mois à l'arrêt — la facturation du
+#   calcul cesse dès l'arrêt, seul le stockage reste dû.
+#
+#   La règle du projet est donc : le serveur reste ARRÊTÉ, et on le démarre
+#   avant une séance ou une démonstration. Mais Azure REDÉMARRE TOUT SEUL un
+#   serveur arrêté depuis sept jours. Sans ce rendez-vous nocturne, le
+#   serveur se rallume de lui-même une semaine sur deux et la facture
+#   remonte sans que personne ne s'en aperçoive.
+#
+#   Azure Automation ferait le même travail, mais c'est une ressource
+#   supplémentaire à provisionner et à payer. GitHub Actions est déjà là,
+#   l'identité managée et la connexion OIDC aussi : coût zéro.
+#
+# USAGE À LA MAIN
+#   Avant une séance :
+#       gh workflow run "PostgreSQL recette" --repo lovelace-sigl/alterneo -f action=start
+#   Après :
+#       gh workflow run "PostgreSQL recette" --repo lovelace-sigl/alterneo -f action=stop
+#   Compter deux à trois minutes pour un démarrage.
+#
+# /!\ GitHub DÉSACTIVE les workflows planifiés d'un dépôt resté soixante
+#     jours sans activité. Pendant les vacances, vérifier l'onglet Actions au
+#     retour, et réactiver le workflow si GitHub l'a mis en pause.
+#
+# DROITS : l'identité managée alterneo-github-deploy est Contributor sur le
+# groupe alterneo-recette, ce qui couvre déjà le serveur PostgreSQL. Aucune
+# attribution de rôle supplémentaire n'est nécessaire.
+# ---------------------------------------------------------------------------
+name: PostgreSQL recette
+
+on:
+  schedule:
+    # 02h00 UTC chaque nuit. Le serveur ne doit jamais passer une nuit allumé
+    # par oubli, et jamais atteindre les sept jours qui le réveillent.
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Que faire du serveur"
+        type: choice
+        required: true
+        default: stop
+        options: [stop, start]
+
+permissions:
+  contents: read
+  id-token: write      # OIDC vers Azure
+
+jobs:
+  piloter:
+    name: ${{ inputs.action || 'stop' }} le serveur
+    runs-on: ubuntu-latest
+    steps:
+      - name: Connexion à Azure (OIDC, sans secret)
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # Les valeurs passent par des variables d'environnement, jamais par une
+      # interpolation ${{ }} dans le texte du script — même règle que le CD,
+      # et SonarQube la vérifie.
+      - name: Arrêter ou démarrer le serveur
+        env:
+          GROUPE: alterneo-recette
+          SERVEUR: alterneo-recette-pg
+          # Sur déclenchement planifié, inputs.action est vide : on arrête.
+          ACTION: ${{ inputs.action || 'stop' }}
+        run: |
+          etat=$(az postgres flexible-server show \
+                   -g "$GROUPE" -n "$SERVEUR" --query state -o tsv)
+          echo "État actuel : $etat — action demandée : $ACTION"
+
+          case "$ACTION:$etat" in
+            stop:Ready)
+              az postgres flexible-server stop -g "$GROUPE" -n "$SERVEUR" -o none
+              echo "Serveur arrêté. Seul le stockage reste facturé."
+              ;;
+            start:Stopped|start:Disabled)
+              az postgres flexible-server start -g "$GROUPE" -n "$SERVEUR" -o none
+              echo "Serveur démarré."
+              ;;
+            stop:*)
+              echo "Rien à faire : le serveur n'est pas en service."
+              ;;
+            start:*)
+              echo "Rien à faire : le serveur est déjà en service."
+              ;;
+          esac
+
+      - name: État final
+        env:
+          GROUPE: alterneo-recette
+          SERVEUR: alterneo-recette-pg
+        run: |
+          az postgres flexible-server show -g "$GROUPE" -n "$SERVEUR" \
+            --query "{serveur:name, etat:state, palier:sku.name, stockage:storage.storageSizeGb}" \
+            -o table
