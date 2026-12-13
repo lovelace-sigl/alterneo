@@ -32,6 +32,23 @@ au lieu de changer de port en silence.
 | `npm run lint` | vérifie le code avec oxlint |
 | `npm run build` | vérifie les types TypeScript puis construit l'application |
 
+## Charte graphique et mise en page
+
+- **Thème** : `src/theme/theme.ts`, qui lit `src/theme/tokens.json`, la source unique
+  des couleurs, tailles et espacements (kit de la charte, issue #109).
+  Pour changer une valeur, on modifie `tokens.json`, jamais un composant.
+- **Dans un composant** : toujours passer par le thème, jamais de code couleur
+  ni de largeur d'écran écrits en dur.
+  ```tsx
+  <Box sx={{ p: 2, bgcolor: 'background.paper', color: 'text.secondary' }} />
+  const ordinateur = useMediaQuery(theme.breakpoints.up('md'))
+  ```
+- **Mise en page commune** : `src/miseEnPage/LayoutApplication.tsx`. Menu latéral
+  fixe à partir de 900 px, tiroir ouvert par un bouton en dessous
+  (règle n° 2 de `regles-responsive.md`, dans le kit de la charte).
+- **Avant chaque PR qui touche un écran** : vérifier l'affichage à 320, 375, 768,
+  1024 et 1440 px.
+
 ## Tests
 
 Vitest et React Testing Library. Règle de l'équipe (page Confluence
@@ -49,7 +66,6 @@ bloque la fusion.
 
 ## À venir
 
-- la charte graphique (thème MUI, police, logo) et la mise en page commune
 - la navigation (routes, pages « Introuvable » et « Accès refusé »)
 - la connexion Keycloak (U01)
 - les écrans métier, à commencer par P01 « Mon emploi du temps »
