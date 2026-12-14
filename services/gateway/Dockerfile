@@ -15,8 +15,11 @@ WORKDIR /build
 
 # Les poms d'abord, puis les dépendances : Docker met cette couche en cache
 # et ne la rejoue que si un pom change, pas à chaque modification de code.
+
 COPY pom.xml .
+COPY services/apprentis/pom.xml services/apprentis/
 COPY services/gateway/pom.xml services/gateway/
+
 RUN mvn -q -pl services/gateway -am dependency:go-offline
 
 COPY services/gateway/src services/gateway/src

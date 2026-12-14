@@ -360,6 +360,7 @@ public class KeycloakAdminService {
      *
      * L'utilisateur définit lui-même son nouveau mot de passe.
      */
+
     public void resetUserPassword(UUID userId) {
 
         if (userId == null) {
@@ -368,24 +369,80 @@ public class KeycloakAdminService {
             );
         }
 
-        // Utilisation d'un UUID typé pour sécuriser le chemin de l'URI.
-        String safeUserId = userId.toString();
+        // L'UUID typé garantit un identifiant valide pour le chemin de l'URI.
+        String token = getAdminAccessToken();
 
-        URI resetPasswordUri = buildAdminUri(
-                "users",
-                safeUserId,
-                "execute-actions-email"
-        );
+        // Réutilisation de la méthode commune d'envoi du courriel.
+        sendPasswordUpdateEmail(userId, token);
+    }
+
+
+
+    public void requestPasswordReset(String email) {
+        if (email == null || email.isBlank()) {
+            throw new IllegalArgumentException(
+                    "L'adresse e-mail est obligatoire."
+            );
+        }
 
         String token = getAdminAccessToken();
+
+        URI searchUri = UriComponentsBuilder
+                .fromUri(buildAdminUri("users"))
+                .queryParam("email", email.trim())
+                .queryParam("exact", true)
+                .queryParam("max", 2)
+                .build()
+                .encode()
+                .toUri();
+
+        try {
+            List<Map<String, Object>> users = restClient.get()
+                    .uri(searchUri)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<>() {});
+
+            // Aucun compte ou plusieurs comptes : aucune action.
+            if (users == null || users.size() != 1) {
+                return;
+            }
+
+            Map<String, Object> user = users.get(0);
+
+            // Ne pas envoyer de lien à un compte désactivé.
+            if (!Boolean.TRUE.equals(user.get("enabled"))) {
+                return;
+            }
+
+            Object userId = user.get("id");
+
+            if (!(userId instanceof String id)) {
+                return;
+            }
+
+            sendPasswordUpdateEmail(UUID.fromString(id), token);
+
+        } catch (RestClientResponseException e) {
+            throw new KeycloakException(
+                    "Erreur lors de la demande de réinitialisation du mot de passe : "
+                            + e.getStatusCode(),
+                    e
+            );
+        }
+    }
+
+    private void sendPasswordUpdateEmail(UUID userId, String token) {
+        URI resetPasswordUri = buildAdminUri(
+                "users",
+                userId.toString(),
+                "execute-actions-email"
+        );
 
         try {
             restClient.put()
                     .uri(resetPasswordUri)
-                    .header(
-                            HttpHeaders.AUTHORIZATION,
-                            "Bearer " + token
-                    )
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(List.of("UPDATE_PASSWORD"))
                     .retrieve()
@@ -393,8 +450,7 @@ public class KeycloakAdminService {
 
         } catch (RestClientResponseException e) {
             throw new KeycloakException(
-                    "Impossible de déclencher la réinitialisation "
-                            + "du mot de passe. Code HTTP : "
+                    "Erreur lors de l'envoi du courriel de réinitialisation : "
                             + e.getStatusCode(),
                     e
             );

@@ -15,11 +15,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
-import java.util.UUID;
 
 import java.net.URI;
 import java.util.Set;
+import java.util.UUID;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
 
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
@@ -53,13 +54,14 @@ class KeycloakAdminServiceTest {
     private static final String APPRENTI_ROLE_URL =
             SERVER_URL + "/admin/realms/" + REALM + "/roles/APPRENTI";
 
+    private static final String RESET_PASSWORD_URL =
+            ADMIN_USERS_URL + "/" + USER_ID + "/execute-actions-email";
+
     private RestClient.Builder restClientBuilder;
 
     private MockRestServiceServer mockServer;
 
     private KeycloakAdminService service;
-    private static final String RESET_PASSWORD_URL =
-            ADMIN_USERS_URL + "/" + USER_ID + "/execute-actions-email";
 
     @BeforeEach
     void setUp() {
@@ -266,7 +268,6 @@ class KeycloakAdminServiceTest {
         mockServer.verify();
     }
 
-
     @Test
     void createUser_shouldThrowException_whenRoleRetrievalFails() {
 
@@ -309,7 +310,7 @@ class KeycloakAdminServiceTest {
 
         expectAdminToken();
 
-        // Récupération de l'utilisateur
+        // Récupération de l'utilisateur.
         mockServer.expect(requestTo(USER_URL))
                 .andExpect(method(HttpMethod.GET))
                 .andExpect(header(
@@ -327,7 +328,7 @@ class KeycloakAdminServiceTest {
                         MediaType.APPLICATION_JSON
                 ));
 
-        // Mise à jour de son statut
+        // Mise à jour de son statut.
         mockServer.expect(requestTo(USER_URL))
                 .andExpect(method(HttpMethod.PUT))
                 .andExpect(header(
@@ -419,7 +420,6 @@ class KeycloakAdminServiceTest {
         mockServer.verify();
     }
 
-
     @Test
     void resetUserPassword_shouldSendEmail_whenRequestIsSuccessful() {
 
@@ -487,4 +487,131 @@ class KeycloakAdminServiceTest {
         mockServer.verify();
     }
 
+    @Test
+    void requestPasswordReset_shouldSendEmail_whenUserExistsAndIsEnabled() {
+
+        expectAdminToken();
+
+        // Recherche exacte de l'utilisateur par adresse e-mail.
+        mockServer.expect(requestTo(containsString(ADMIN_USERS_URL)))
+                .andExpect(method(HttpMethod.GET))
+                .andExpect(queryParam("email", "jdupont@example.com"))
+                .andExpect(queryParam("exact", "true"))
+                .andExpect(queryParam("max", "2"))
+                .andExpect(header(
+                        HttpHeaders.AUTHORIZATION,
+                        "Bearer admin-token"
+                ))
+                .andRespond(withSuccess(
+                        """
+                        [
+                            {
+                                "id": "%s",
+                                "email": "jdupont@example.com",
+                                "enabled": true
+                            }
+                        ]
+                        """.formatted(USER_ID),
+                        MediaType.APPLICATION_JSON
+                ));
+
+        // Envoi du courriel de réinitialisation.
+        mockServer.expect(requestTo(RESET_PASSWORD_URL))
+                .andExpect(method(HttpMethod.PUT))
+                .andExpect(header(
+                        HttpHeaders.AUTHORIZATION,
+                        "Bearer admin-token"
+                ))
+                .andExpect(content().json("[\"UPDATE_PASSWORD\"]"))
+                .andRespond(withStatus(HttpStatus.NO_CONTENT));
+
+        assertDoesNotThrow(
+                () -> service.requestPasswordReset("jdupont@example.com")
+        );
+
+        mockServer.verify();
+    }
+
+    @Test
+    void requestPasswordReset_shouldNotSendEmail_whenUserDoesNotExist() {
+
+        expectAdminToken();
+
+        mockServer.expect(requestTo(containsString(ADMIN_USERS_URL)))
+                .andExpect(method(HttpMethod.GET))
+                .andExpect(queryParam("email", "unknown@example.com"))
+                .andExpect(queryParam("exact", "true"))
+                .andExpect(queryParam("max", "2"))
+                .andRespond(withSuccess(
+                        "[]",
+                        MediaType.APPLICATION_JSON
+                ));
+
+        assertDoesNotThrow(
+                () -> service.requestPasswordReset("unknown@example.com")
+        );
+
+        mockServer.verify();
+    }
+
+    @Test
+    void requestPasswordReset_shouldNotSendEmail_whenUserIsDisabled() {
+
+        expectAdminToken();
+
+        mockServer.expect(requestTo(containsString(ADMIN_USERS_URL)))
+                .andExpect(method(HttpMethod.GET))
+                .andExpect(queryParam("email", "jdupont@example.com"))
+                .andExpect(queryParam("exact", "true"))
+                .andExpect(queryParam("max", "2"))
+                .andRespond(withSuccess(
+                        """
+                        [
+                            {
+                                "id": "%s",
+                                "email": "jdupont@example.com",
+                                "enabled": false
+                            }
+                        ]
+                        """.formatted(USER_ID),
+                        MediaType.APPLICATION_JSON
+                ));
+
+        assertDoesNotThrow(
+                () -> service.requestPasswordReset("jdupont@example.com")
+        );
+
+        mockServer.verify();
+    }
+
+    @Test
+    void requestPasswordReset_shouldThrowException_whenUserSearchFails() {
+
+        expectAdminToken();
+
+        mockServer.expect(requestTo(containsString(ADMIN_USERS_URL)))
+                .andExpect(method(HttpMethod.GET))
+                .andExpect(queryParam("email", "jdupont@example.com"))
+                .andExpect(queryParam("exact", "true"))
+                .andExpect(queryParam("max", "2"))
+                .andRespond(withStatus(HttpStatus.FORBIDDEN));
+
+        assertThrows(
+                KeycloakException.class,
+                () -> service.requestPasswordReset("jdupont@example.com")
+        );
+
+        mockServer.verify();
+    }
+
+    @Test
+    void requestPasswordReset_shouldThrowException_whenEmailIsBlank() {
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.requestPasswordReset(" ")
+        );
+
+        mockServer.verify();
+    }
 }

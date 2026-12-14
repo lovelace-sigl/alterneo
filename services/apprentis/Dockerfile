@@ -18,7 +18,11 @@ WORKDIR /build
 # le cache des dépendances et la construction reste rapide.
 COPY pom.xml .
 COPY services/apprentis/pom.xml services/apprentis/
+COPY services/gateway/pom.xml services/gateway/
+
 RUN mvn -q -pl services/apprentis -am dependency:go-offline
+
+
 
 # Puis le code source.
 COPY services/apprentis/src services/apprentis/src

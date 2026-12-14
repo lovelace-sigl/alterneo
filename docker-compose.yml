@@ -40,7 +40,10 @@ services:
   keycloak:
     image: quay.io/keycloak/keycloak:26.0
     container_name: alterneo-keycloak
-    command: ["start-dev", "--import-realm"]
+    command:
+      - start-dev
+      - --import-realm
+      - --truststore-paths=/opt/keycloak/conf/truststores/system-ca-bundle.pem
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Manquant — voir .env.example}
@@ -50,6 +53,7 @@ services:
       - "${KEYCLOAK_PORT:-8180}:8180"
     volumes:
       - ./infra/keycloak/realm-alterneo.json:/opt/keycloak/data/import/realm-alterneo.json:ro
+      - ./infra/keycloak/truststores:/opt/keycloak/conf/truststores:ro
     healthcheck:
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8180"]
       interval: 10s
