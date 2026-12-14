@@ -1,14 +1,11 @@
-import { Typography } from '@mui/material'
-import LayoutApplication from './miseEnPage/LayoutApplication'
-import { ENTREES_MENU } from './miseEnPage/entreesMenu'
+import { RouterProvider, createBrowserRouter } from 'react-router'
+import { routes } from './navigation/routes'
+
+// Créé une seule fois, hors du composant : sinon le routeur serait recréé à chaque affichage.
+const routeur = createBrowserRouter(routes)
 
 function App() {
-  return (
-    <LayoutApplication entrees={ENTREES_MENU}>
-      <Typography variant="h1">Alternéo</Typography>
-      <Typography>Le client React est prêt à accueillir les écrans.</Typography>
-    </LayoutApplication>
-  )
+  return <RouterProvider router={routeur} />
 }
 
 export default App

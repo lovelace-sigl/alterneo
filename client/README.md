@@ -66,8 +66,21 @@ Toute pull request qui modifie `client/` déclenche le job `build client` :
 installation, lint, tests et build. Un échec rend `ci-success` rouge et
 bloque la fusion.
 
+## Navigation
+
+Les routes sont dans `src/navigation/routes.tsx`, une ligne par écran. Toutes les
+pages s'affichent dans la mise en page commune.
+
+Pour brancher ton écran, remplace la `PageProvisoire` de ta route par ton
+composant (par exemple `<PageEmploiDuTemps />` pour P01).
+
+Pour ajouter une rubrique au menu, ajoute-la dans `src/miseEnPage/entreesMenu.ts`
+puis ajoute sa route dans `routes.tsx`. Si tu oublies la route, un test échoue.
+
+Une adresse inconnue affiche la page introuvable, et `/acces-refuse` la page
+accès refusé.
+
 ## À venir
 
-- la navigation (routes, pages « Introuvable » et « Accès refusé »)
-- la connexion Keycloak (U01)
+- la connexion Keycloak (U01), avec la redirection selon le rôle et le filtrage du menu
 - les écrans métier, à commencer par P01 « Mon emploi du temps »
