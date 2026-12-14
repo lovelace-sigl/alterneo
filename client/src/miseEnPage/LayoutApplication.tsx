@@ -19,6 +19,14 @@ import type { EntreeMenu } from './entreesMenu'
 
 const LARGEUR_MENU = tokens.miseEnPage.largeurMenuLateral
 
+// Logo complet : 110 px de large au minimum (règle du kit de la charte)
+const LARGEUR_LOGO = 120
+
+// La Toolbar de MUI fait 56 px, puis 64 px dès 600 px, et 48 px en paysage.
+// La règle n° 2 exige 56 px sous 900 px : on fixe donc 56 px jusqu'à md, puis 64 px.
+// Appliquée à la barre et à ses cales, pour que le contenu ne passe pas dessous.
+const HAUTEUR_BARRE = { xs: tokens.miseEnPage.hauteurBarreMobile, md: 64 }
+
 type Props = {
   entrees: EntreeMenu[]
   children: ReactNode
@@ -28,7 +36,8 @@ type Props = {
  * Cadre commun à toutes les pages (arbre de navigation : LayoutApplication).
  * Règle n° 2 de regles-responsive.md :
  * - à partir de md (900 px) : menu latéral fixe de 232 px ;
- * - sous md : barre du haut de 56 px et bouton menu de 48 px qui ouvre un tiroir.
+ * - sous md : barre du haut de 56 px et bouton menu qui ouvre un tiroir
+ *   (40 px à la souris, 48 px sur écran tactile, réglé par le thème).
  */
 export default function LayoutApplication({ entrees, children }: Props) {
   const theme = useTheme()
@@ -65,7 +74,7 @@ export default function LayoutApplication({ entrees, children }: Props) {
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh' }}>
       <AppBar position="fixed" sx={{ zIndex: (t) => t.zIndex.drawer + 1 }}>
-        <Toolbar>
+        <Toolbar sx={{ minHeight: HAUTEUR_BARRE }}>
           {!ordinateur && (
             <IconButton
               edge="start"
@@ -77,7 +86,7 @@ export default function LayoutApplication({ entrees, children }: Props) {
               <MenuOutlined />
             </IconButton>
           )}
-          <Box component="img" src="/alterneo-logo.svg" alt="Alternéo" sx={{ width: 120 }} />
+          <Box component="img" src="/alterneo-logo.svg" alt="Alternéo" sx={{ width: LARGEUR_LOGO }} />
         </Toolbar>
       </AppBar>
 
@@ -90,7 +99,7 @@ export default function LayoutApplication({ entrees, children }: Props) {
             '& .MuiDrawer-paper': { width: LARGEUR_MENU, boxSizing: 'border-box' },
           }}
         >
-          <Toolbar />
+          <Toolbar sx={{ minHeight: HAUTEUR_BARRE }} />
           {menu}
         </Drawer>
       ) : (
@@ -100,13 +109,13 @@ export default function LayoutApplication({ entrees, children }: Props) {
           onClose={() => setTiroirOuvert(false)}
           sx={{ '& .MuiDrawer-paper': { width: LARGEUR_MENU } }}
         >
-          <Toolbar />
+          <Toolbar sx={{ minHeight: HAUTEUR_BARRE }} />
           {menu}
         </Drawer>
       )}
 
       <Box component="main" sx={{ flexGrow: 1, minWidth: 0 }}>
-        <Toolbar />
+        <Toolbar sx={{ minHeight: HAUTEUR_BARRE }} />
         <Container sx={{ py: 3 }}>{children}</Container>
       </Box>
     </Box>
