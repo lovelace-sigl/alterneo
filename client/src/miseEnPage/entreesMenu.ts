@@ -15,11 +15,9 @@ export type EntreeMenu = {
   Icone: SvgIconComponent
 }
 
-/**
- * Rubriques du menu, reprises de l'arbre de navigation (rubrique 1.6 du dossier).
- * Provisoire : toutes les rubriques sont affichées. Le filtrage par rôle et le
- * routeur arrivent avec la PR suivante.
- */
+// Rubriques du menu, reprises de l'arbre de navigation (rubrique 1.6).
+// Chaque rubrique doit avoir sa route dans navigation/routes.tsx : un test le vérifie.
+// TODO(U01) : n'afficher que les rubriques autorisées pour le rôle.
 export const ENTREES_MENU: EntreeMenu[] = [
   { libelle: 'Mon emploi du temps', chemin: '/emploi-du-temps', Icone: CalendarMonthOutlined },
   { libelle: 'Projets', chemin: '/projets', Icone: FolderOutlined },

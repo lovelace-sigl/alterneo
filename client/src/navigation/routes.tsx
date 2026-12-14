@@ -1,0 +1,36 @@
+import { Outlet, type RouteObject } from 'react-router'
+import LayoutApplication from '../miseEnPage/LayoutApplication'
+import { ENTREES_MENU } from '../miseEnPage/entreesMenu'
+import PageAccesRefuse from '../pages/PageAccesRefuse'
+import PageIntrouvable from '../pages/PageIntrouvable'
+import PageProvisoire from '../pages/PageProvisoire'
+
+// Routes de l'arbre de navigation (rubrique 1.6). Chaque page s'affiche dans
+// LayoutApplication, à l'endroit du <Outlet /> (l'emplacement où React Router
+// affiche la page de l'adresse courante).
+// Pour brancher ton écran, remplace la PageProvisoire de ta route par ton composant.
+// TODO(U01) : rediriger "/" selon le rôle et protéger les routes.
+export const routes: RouteObject[] = [
+  {
+    path: '/',
+    element: (
+      <LayoutApplication entrees={ENTREES_MENU}>
+        <Outlet />
+      </LayoutApplication>
+    ),
+    children: [
+      { index: true, element: <PageProvisoire titre="Alternéo" /> },
+      { path: 'emploi-du-temps', element: <PageProvisoire titre="Mon emploi du temps" /> }, // P01
+      { path: 'projets', element: <PageProvisoire titre="Projets" /> }, // P03
+      { path: 'reunions', element: <PageProvisoire titre="Réunions" /> },
+      { path: 'mes-appreciations', element: <PageProvisoire titre="Mes appréciations" /> },
+      { path: 'affectations/a-valider', element: <PageProvisoire titre="Affectations à valider" /> }, // M02
+      { path: 'apprentis', element: <PageProvisoire titre="Apprentis" /> },
+      { path: 'tableau-de-bord', element: <PageProvisoire titre="Tableau de bord" /> }, // R07
+      { path: 'admin/utilisateurs', element: <PageProvisoire titre="Administration" /> },
+      { path: 'profil', element: <PageProvisoire titre="Mon profil" /> },
+      { path: 'acces-refuse', element: <PageAccesRefuse /> },
+      { path: '*', element: <PageIntrouvable /> },
+    ],
+  },
+]

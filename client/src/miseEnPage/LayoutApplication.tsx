@@ -14,6 +14,7 @@ import {
   useTheme,
 } from '@mui/material'
 import MenuOutlined from '@mui/icons-material/MenuOutlined'
+import { NavLink } from 'react-router'
 import tokens from '../theme/tokens.json'
 import type { EntreeMenu } from './entreesMenu'
 
@@ -49,24 +50,23 @@ export default function LayoutApplication({ entrees, children }: Props) {
   const menu = (
     <Box component="nav" aria-label="Menu principal">
       <List>
-        {entrees.map(({ libelle, chemin, Icone }) => {
-          const actif = window.location.pathname === chemin
-          return (
-            <ListItemButton
-              key={chemin}
-              component="a"
-              href={chemin}
-              selected={actif}
-              aria-current={actif ? 'page' : undefined}
-              onClick={() => setTiroirOuvert(false)}
-            >
-              <ListItemIcon>
-                <Icone />
-              </ListItemIcon>
-              <ListItemText primary={libelle} />
-            </ListItemButton>
-          )
-        })}
+        {entrees.map(({ libelle, chemin, Icone }) => (
+          // NavLink met la classe "active" sur la rubrique ouverte (le sx ci-dessous
+          // la surligne) et aria-current="page" pour les lecteurs d'écran.
+          // Le onClick referme le tiroir sur mobile, car la page ne se recharge plus.
+          <ListItemButton
+            key={chemin}
+            component={NavLink}
+            to={chemin}
+            onClick={() => setTiroirOuvert(false)}
+            sx={{ '&.active': { bgcolor: 'action.selected' } }}
+          >
+            <ListItemIcon>
+              <Icone />
+            </ListItemIcon>
+            <ListItemText primary={libelle} />
+          </ListItemButton>
+        ))}
       </List>
     </Box>
   )
