@@ -36,12 +36,14 @@ au lieu de changer de port en silence.
 
 - **Thème** : `src/theme/theme.ts`, qui lit `src/theme/tokens.json`, la source unique
   des couleurs, tailles et espacements (kit de la charte, issue #109).
-  Pour changer une valeur, on modifie `tokens.json`, jamais un composant.
+  Pour changer une valeur, on la modifie d'abord dans le kit de la charte (#109),
+  puis on recopie `tokens.json` et `theme.ts` ici, à l'identique.
+  Aucune valeur n'est écrite dans un composant.
 - **Dans un composant** : toujours passer par le thème, jamais de code couleur
   ni de largeur d'écran écrits en dur.
   ```tsx
   <Box sx={{ p: 2, bgcolor: 'background.paper', color: 'text.secondary' }} />
-  const ordinateur = useMediaQuery(theme.breakpoints.up('md'))
+  const ordinateur = useMediaQuery(theme.breakpoints.up('md'), { noSsr: true })
   ```
 - **Mise en page commune** : `src/miseEnPage/LayoutApplication.tsx`. Menu latéral
   fixe à partir de 900 px, tiroir ouvert par un bouton en dessous
