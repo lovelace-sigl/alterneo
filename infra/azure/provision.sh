@@ -18,7 +18,9 @@
 #     à ZÉRO réplica quand personne ne l'appelle (--min-replicas 0), donc il
 #     ne consomme la grille que lorsqu'il est sollicité. En « toujours
 #     allumé », il dépasserait la grille gratuite et serait facturé.
-#   - Pas encore de base de données en recette : à trancher au Sprint 2.
+#   - La base de données de recette, elle, EST facturée : elle est créée par
+#     infra/azure/provision-postgres.sh, qui est séparé de ce script pour que
+#     ce coût reste visible. Voir l'en-tête de ce fichier pour le détail.
 #   - À supprimer après la soutenance :  az group delete -n alterneo-recette
 #
 # Prérequis : az login déjà fait.
