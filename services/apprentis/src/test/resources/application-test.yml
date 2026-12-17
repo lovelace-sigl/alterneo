@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# Configuration des TESTS du service Apprentis
+# Configuration des TESTS du service Apprentis — profil « test »
 #
 # POURQUOI CE FICHIER EXISTE
 #   Avant, application.yml ne déclarait aucune source de données. Spring Boot
@@ -10,11 +10,18 @@
 #   automatique ne joue plus : sans ce fichier, les tests chercheraient un
 #   PostgreSQL sur localhost et échoueraient en intégration continue.
 #
-#   La configuration de test devient donc explicite, ce qui est préférable :
-#   on voit ce sur quoi les tests tournent au lieu de le deviner.
+# POURQUOI « application-test.yml » ET NON « application.yml »
+#   Un application.yml placé dans src/test/resources ne complète pas celui du
+#   service : il le REMPLACE. Toutes les clés qu'il ne reprend pas
+#   disparaissent, et les composants qui en dépendent cassent. C'est ce qui
+#   s'est produit avec spring.application.name, injecté par PingController.
 #
-# MODE=PostgreSQL demande à H2 d'imiter la syntaxe de PostgreSQL, pour que
-# les requêtes générées par Hibernate se comportent comme en production.
+#   Un fichier de PROFIL se superpose au fichier principal sans rien effacer.
+#   Le profil « test » est activé pour toutes les exécutions de tests par la
+#   configuration de maven-surefire-plugin, dans le pom du service.
+#
+# MODE=PostgreSQL demande à H2 d'imiter la syntaxe de PostgreSQL, pour que les
+# requêtes générées par Hibernate se comportent comme en production.
 #
 # Les tests qui portent @DataJpaTest remplacent de toute façon la source de
 # données par une base embarquée ; ce fichier sert surtout aux @SpringBootTest.
