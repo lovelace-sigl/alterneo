@@ -1,0 +1,39 @@
+# ---------------------------------------------------------------------------
+# Configuration des TESTS du service Apprentis — profil « test »
+#
+# POURQUOI CE FICHIER EXISTE
+#   Avant, application.yml ne déclarait aucune source de données. Spring Boot
+#   retombait alors sur la base H2 embarquée, présente en portée « test », et
+#   les tests passaient — par accident, pas par intention.
+#
+#   Maintenant qu'application.yml déclare explicitement PostgreSQL, ce repli
+#   automatique ne joue plus : sans ce fichier, les tests chercheraient un
+#   PostgreSQL sur localhost et échoueraient en intégration continue.
+#
+# POURQUOI « application-test.yml » ET NON « application.yml »
+#   Un application.yml placé dans src/test/resources ne complète pas celui du
+#   service : il le REMPLACE. Toutes les clés qu'il ne reprend pas
+#   disparaissent, et les composants qui en dépendent cassent. C'est ce qui
+#   s'est produit avec spring.application.name, injecté par PingController.
+#
+#   Un fichier de PROFIL se superpose au fichier principal sans rien effacer.
+#   Le profil « test » est activé pour toutes les exécutions de tests par la
+#   configuration de maven-surefire-plugin, dans le pom du service.
+#
+# MODE=PostgreSQL demande à H2 d'imiter la syntaxe de PostgreSQL, pour que les
+# requêtes générées par Hibernate se comportent comme en production.
+#
+# Les tests qui portent @DataJpaTest remplacent de toute façon la source de
+# données par une base embarquée ; ce fichier sert surtout aux @SpringBootTest.
+# ---------------------------------------------------------------------------
+spring:
+  datasource:
+    url: jdbc:h2:mem:apprentis_test;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+
+  jpa:
+    hibernate:
+      # create-drop et non update : chaque exécution part d'un schéma propre.
+      ddl-auto: create-drop

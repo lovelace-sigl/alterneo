@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/admin/users")
@@ -48,4 +49,16 @@ public class UtilisateurController {
 
         return ResponseEntity.noContent().build();
     }
+
+
+    @PostMapping("/{userId}/reset-password")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> resetUserPassword(
+            @PathVariable UUID userId
+    ) {
+        keycloakAdminService.resetUserPassword(userId);
+
+        return ResponseEntity.noContent().build();
+    }
+
 }
