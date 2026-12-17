@@ -1,0 +1,86 @@
+# Client React : Alternéo
+
+Application web d'Alternéo : tous les écrans de la plate-forme vivent ici.
+Le client parle uniquement à la passerelle d'API (`http://localhost:8080`),
+jamais directement aux microservices.
+
+## Prérequis
+
+- **Node.js 24** : la version est fixée dans `.nvmrc`.
+  Avec nvm : `nvm install` puis `nvm use`, depuis ce dossier.
+
+## Démarrer
+
+```bash
+cd client
+npm ci          # installe exactement les versions de package-lock.json
+npm run dev     # http://localhost:5173
+```
+
+Le port 5173 est imposé (`strictPort`) : la passerelle (CORS) et Keycloak
+n'acceptent que cette adresse. Si le port est occupé, le démarrage échoue
+au lieu de changer de port en silence.
+
+## Commandes
+
+| Commande | Rôle |
+|---|---|
+| `npm run dev` | lance l'application en développement |
+| `npm test` | lance les tests une fois (c'est ce que fait la CI) |
+| `npm run test:watch` | relance les tests à chaque sauvegarde |
+| `npm run coverage` | affiche la couverture de code (objectif : 70 %) |
+| `npm run lint` | vérifie le code avec oxlint |
+| `npm run build` | vérifie les types TypeScript puis construit l'application |
+
+## Charte graphique et mise en page
+
+- **Thème** : `src/theme/theme.ts`, qui lit `src/theme/tokens.json`, la source unique
+  des couleurs, tailles et espacements (kit de la charte, issue #109).
+  Pour changer une valeur, on la modifie d'abord dans le kit de la charte (#109),
+  puis on recopie `tokens.json` et `theme.ts` ici, à l'identique.
+  Aucune valeur n'est écrite dans un composant.
+- **Dans un composant** : toujours passer par le thème, jamais de code couleur
+  ni de largeur d'écran écrits en dur.
+  ```tsx
+  <Box sx={{ p: 2, bgcolor: 'background.paper', color: 'text.secondary' }} />
+  const ordinateur = useMediaQuery(theme.breakpoints.up('md'), { noSsr: true })
+  ```
+- **Mise en page commune** : `src/miseEnPage/LayoutApplication.tsx`. Menu latéral
+  fixe à partir de 900 px, tiroir ouvert par un bouton en dessous
+  (règle n° 2 de `regles-responsive.md`, dans le kit de la charte).
+- **Avant chaque PR qui touche un écran** : vérifier l'affichage à 320, 375, 768,
+  1024 et 1440 px.
+
+## Tests
+
+Vitest et React Testing Library. Règle de l'équipe (page Confluence
+« Stratégie de tests ») : **on teste ce que l'utilisateur voit**, pas l'état
+interne d'un composant. On cherche les éléments par leur rôle et leur texte
+(`getByRole`), comme le ferait un lecteur d'écran.
+
+Un fichier de test se place à côté du composant : `App.tsx` et `App.test.tsx`.
+
+## Intégration continue
+
+Toute pull request qui modifie `client/` déclenche le job `build client` :
+installation, lint, tests et build. Un échec rend `ci-success` rouge et
+bloque la fusion.
+
+## Navigation
+
+Les routes sont dans `src/navigation/routes.tsx`, une ligne par écran. Toutes les
+pages s'affichent dans la mise en page commune.
+
+Pour brancher ton écran, remplace la `PageProvisoire` de ta route par ton
+composant (par exemple `<PageEmploiDuTemps />` pour P01).
+
+Pour ajouter une rubrique au menu, ajoute-la dans `src/miseEnPage/entreesMenu.ts`
+puis ajoute sa route dans `routes.tsx`. Si tu oublies la route, un test échoue.
+
+Une adresse inconnue affiche la page introuvable, et `/acces-refuse` la page
+accès refusé.
+
+## À venir
+
+- la connexion Keycloak (U01), avec la redirection selon le rôle et le filtrage du menu
+- les écrans métier, à commencer par P01 « Mon emploi du temps »

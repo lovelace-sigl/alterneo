@@ -5,6 +5,7 @@
 # À chaque pull request vers main (et à chaque fusion sur main) :
 #   1. detect      — quels services ont changé ?
 #   2. build       — compile et teste UNIQUEMENT ceux-là, en parallèle
+#   2 bis. client  : lint, tests et build du client React, s'il a changé
 #   3. analyse     — analyse SonarQube Cloud sur l'ensemble du dépôt
 #   4. ci-success  — verdict unique, vert ou rouge
 #
@@ -38,6 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       services: ${{ steps.filter.outputs.changes }}
+      client: ${{ steps.client.outputs.client }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -70,6 +72,18 @@ jobs:
             #   - 'services/notifications/**'
             #   - 'pom.xml'
 
+      # Le client React a son propre filtre, séparé du précédent : la liste
+      # « services » alimente la matrice Maven, et le client n'est pas un
+      # module Maven. Le mettre dans la même liste lancerait
+      # « mvn -pl services/client », qui échouerait.
+      - uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3
+        id: client
+        with:
+          filters: |
+            client:
+              - 'client/**'
+              - '.github/workflows/ci.yml'
+
   # --- 2. Construire et tester chaque service changé -----------------------
   build:
     needs: detect
@@ -90,8 +104,49 @@ jobs:
           java-version: '21'
           cache: maven
 
+      # Même précaution que dans le workflow de déploiement : la valeur passe
+      # par une variable d'environnement plutôt que par une interpolation
+      # ${{ }} dans le texte du script.
       - name: Compiler et tester
-        run: mvn -B -pl services/${{ matrix.service }} -am verify
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: mvn -B -pl "services/$SERVICE" -am verify
+
+  # --- 2 bis. Client React : lint, tests, build ---------------------------
+  client:
+    needs: detect
+    if: ${{ needs.detect.outputs.client == 'true' }}
+    name: build client
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # La version de Node vient du fichier client/.nvmrc : une seule
+      # source pour les postes de l'équipe et pour la CI.
+      - name: Installer Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: client/.nvmrc
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      # npm ci et non npm install : installe exactement les versions du
+      # package-lock.json, et échoue s'il n'est pas à jour.
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tests
+        run: npm test
+
+      # Le build vérifie aussi les types TypeScript (tsc -b).
+      - name: Build
+        run: npm run build
 
   # --- 3. Analyse SonarQube Cloud ------------------------------------------
   analyse:
@@ -140,17 +195,19 @@ jobs:
 
   # --- 4. Verdict unique, toujours présent ---------------------------------
   ci-success:
-    needs: [build, analyse]
+    needs: [build, client, analyse]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Vérifier que tout est au vert
+        env:
+          RESULTAT_BUILD: ${{ needs.build.result }}
+          RESULTAT_CLIENT: ${{ needs.client.result }}
+          RESULTAT_ANALYSE: ${{ needs.analyse.result }}
         run: |
-          build="${{ needs.build.result }}"
-          analyse="${{ needs.analyse.result }}"
-          echo "build=$build  analyse=$analyse"
+          echo "build=$RESULTAT_BUILD  client=$RESULTAT_CLIENT  analyse=$RESULTAT_ANALYSE"
           # 'skipped' = aucun service touché (ex. pull request de docs).
-          for resultat in "$build" "$analyse"; do
+          for resultat in "$RESULTAT_BUILD" "$RESULTAT_CLIENT" "$RESULTAT_ANALYSE"; do
             if [ "$resultat" = "failure" ] || [ "$resultat" = "cancelled" ]; then
               echo "Intégration continue en échec."
               exit 1

@@ -17,10 +17,17 @@ WORKDIR /build
 # et ne la rejoue que si un pom change, pas à chaque modification de code.
 COPY pom.xml .
 COPY services/gateway/pom.xml services/gateway/
-RUN mvn -q -pl services/gateway -am dependency:go-offline
+# -f sur le pom du module, et NON « -pl … -am » depuis la racine.
+# Avec -pl, Maven construit le réacteur à partir du pom parent et lit
+# donc le pom de CHAQUE module déclaré — y compris ceux que ce
+# contexte de construction ne contient pas. Déclarer un nouveau
+# service cassait alors l'image de tous les autres.
+# Avec -f, Maven ne charge que ce module et résout son parent par
+# relativePath : aucun module voisin n'est nécessaire.
+RUN mvn -q -f services/gateway/pom.xml dependency:go-offline
 
 COPY services/gateway/src services/gateway/src
-RUN mvn -q -pl services/gateway -am package -DskipTests
+RUN mvn -q -f services/gateway/pom.xml package -DskipTests
 
 # --- Étape 2 : exécution ---------------------------------------------------
 FROM eclipse-temurin:21-jre-alpine
