@@ -2,8 +2,10 @@
 # Passerelle d'API — Alterneo
 #
 # Aucune adresse n'est codée en dur : chaque valeur vient d'une variable
-# d'environnement, avec le nom Docker en valeur par défaut. Le même binaire
-# tourne donc en local et sur Azure, où les noms internes diffèrent.
+# d'environnement. La valeur par défaut sert le cas le plus DÉMUNI — quelqu'un
+# qui lance la passerelle depuis son IDE — et pointe donc sur localhost.
+# C'est docker-compose qui surcharge avec les noms du réseau Docker, et Azure
+# avec les siens. Le même binaire tourne partout.
 # ---------------------------------------------------------------------------
 server:
   port: ${GATEWAY_PORT:8080}
@@ -19,7 +21,7 @@ spring:
         # et à mesure : projets, ressources, reunions, appreciations,
         # notifications.
         - id: apprentis
-          uri: ${APPRENTIS_URI:http://apprentis:8081}
+          uri: "${APPRENTIS_URI:http://localhost:${APPRENTIS_PORT:8081}}"
           predicates:
             - Path=/api/apprentis/**
 
@@ -52,14 +54,19 @@ spring:
           #
           # D'où la séparation des deux réglages :
           #   issuer-uri   l'émetteur ATTENDU dans le jeton (vu du navigateur)
-          #   jwk-set-uri  l'adresse où CHERCHER les clés (vue du conteneur)
+          #   jwk-set-uri  l'adresse où CHERCHER les clés publiques
+          #
+          # Les deux défauts ci-dessous sont identiques, et c'est normal :
+          # hors Docker, le navigateur et la passerelle voient Keycloak au même
+          # endroit. La distinction ne prend son sens que dans le réseau
+          # Docker, où docker-compose surcharge jwk-set-uri avec « keycloak ».
           #
           # Effet secondaire utile : renseigner jwk-set-uri supprime l'appel
           # de découverte au démarrage. Le contexte Spring se charge donc
           # sans Keycloak, et les tests tournent hors ligne.
           # ------------------------------------------------------------------
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/alterneo}
-          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://keycloak:8180/realms/alterneo/protocol/openid-connect/certs}
+          issuer-uri: "${KEYCLOAK_ISSUER_URI:http://localhost:${KEYCLOAK_PORT:8180}/realms/alterneo}"
+          jwk-set-uri: "${KEYCLOAK_JWK_SET_URI:http://localhost:${KEYCLOAK_PORT:8180}/realms/alterneo/protocol/openid-connect/certs}"
 
 management:
   endpoints:

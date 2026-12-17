@@ -1,0 +1,32 @@
+# ---------------------------------------------------------------------------
+# Configuration des TESTS du service Apprentis
+#
+# POURQUOI CE FICHIER EXISTE
+#   Avant, application.yml ne déclarait aucune source de données. Spring Boot
+#   retombait alors sur la base H2 embarquée, présente en portée « test », et
+#   les tests passaient — par accident, pas par intention.
+#
+#   Maintenant qu'application.yml déclare explicitement PostgreSQL, ce repli
+#   automatique ne joue plus : sans ce fichier, les tests chercheraient un
+#   PostgreSQL sur localhost et échoueraient en intégration continue.
+#
+#   La configuration de test devient donc explicite, ce qui est préférable :
+#   on voit ce sur quoi les tests tournent au lieu de le deviner.
+#
+# MODE=PostgreSQL demande à H2 d'imiter la syntaxe de PostgreSQL, pour que
+# les requêtes générées par Hibernate se comportent comme en production.
+#
+# Les tests qui portent @DataJpaTest remplacent de toute façon la source de
+# données par une base embarquée ; ce fichier sert surtout aux @SpringBootTest.
+# ---------------------------------------------------------------------------
+spring:
+  datasource:
+    url: jdbc:h2:mem:apprentis_test;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+
+  jpa:
+    hibernate:
+      # create-drop et non update : chaque exécution part d'un schéma propre.
+      ddl-auto: create-drop
