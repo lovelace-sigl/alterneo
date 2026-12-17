@@ -19,6 +19,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import java.util.UUID;
 
 @ExtendWith(MockitoExtension.class)
 class UtilisateurControllerTest {
@@ -99,4 +100,28 @@ class UtilisateurControllerTest {
         verify(keycloakAdminService, times(1))
                 .disableUser(USER_ID);
     }
+
+
+    @Test
+    void resetUserPassword_shouldReturn204_whenRequestIsSuccessful() {
+
+        UUID userId = UUID.fromString(USER_ID);
+
+        doNothing().when(keycloakAdminService)
+                .resetUserPassword(userId);
+
+        ResponseEntity<Void> response =
+                utilisateurController.resetUserPassword(userId);
+
+        assertEquals(
+                HttpStatus.NO_CONTENT,
+                response.getStatusCode()
+        );
+
+        assertNull(response.getBody());
+
+        verify(keycloakAdminService, times(1))
+                .resetUserPassword(userId);
+    }
+
 }
