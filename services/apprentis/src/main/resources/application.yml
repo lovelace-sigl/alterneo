@@ -1,9 +1,38 @@
+# ---------------------------------------------------------------------------
+# Service Apprentis et alternance — Alterneo
+#
+# RÈGLE DE CE FICHIER : toute adresse vient d'une variable d'environnement,
+# et la valeur par défaut sert le cas le plus DÉMUNI — quelqu'un qui lance le
+# service depuis son IDE, avec « docker compose up postgres keycloak » à côté.
+# Les défauts pointent donc sur localhost.
+#
+# C'est docker-compose qui surcharge avec les noms d'hôtes du réseau Docker
+# (postgres, keycloak), et Azure avec ses propres adresses. Le principe : le
+# défaut sert celui qui n'a rien, chaque orchestrateur sert son propre cas.
+#
+# L'inverse — des défauts en noms Docker — rendait ce fichier illisible et le
+# service injouable hors de docker-compose. C'est ce qui a mis l'environnement
+# de recette à l'arrêt et bloqué le lancement depuis l'IDE.
+# ---------------------------------------------------------------------------
 server:
   port: ${APPRENTIS_PORT:8081}
-  
+
 spring:
   application:
     name: apprentis
+
+  # -------------------------------------------------------------------------
+  # Base de données — ADR-002 : une base et un compte par microservice.
+  #
+  # Le mot de passe n'a VOLONTAIREMENT aucune valeur par défaut. Le dépôt est
+  # public : une absence doit échouer franchement plutôt que de laisser croire
+  # à une configuration valide. Il arrive par SERVICE_DB_PASSWORD, lu dans
+  # .env par docker-compose, et par un secret d'application sur Azure.
+  # -------------------------------------------------------------------------
+  datasource:
+    url: "${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/apprentis_db}"
+    username: ${SPRING_DATASOURCE_USERNAME:apprentis}
+    password: ${SPRING_DATASOURCE_PASSWORD}
 
   jpa:
     hibernate:
@@ -21,15 +50,26 @@ management:
       show-details: never
 
 keycloak:
-  server-url: ${KEYCLOAK_SERVER_URL:http://keycloak:8180}
+  server-url: "${KEYCLOAK_SERVER_URL:http://localhost:${KEYCLOAK_PORT:8180}}"
   realm: ${KEYCLOAK_REALM:alterneo}
 
   admin:
     client-id: ${KEYCLOAK_ADMIN_CLIENT_ID:alterneo-admin-api}
-    client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET}
 
-  # Adresse interne Docker pour récupérer les clés publiques JWT
-  jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://keycloak:8180/realms/alterneo/protocol/openid-connect/certs}
+    # Vide par défaut, et c'est délibéré. Ce secret n'est nécessaire qu'aux
+    # points d'accès d'administration des comptes (KeycloakAdminService). Sans
+    # valeur par défaut, son absence empêchait le contexte Spring de se charger
+    # et bloquait quiconque travaille sur une tout autre partie du service.
+    # Vide, l'application démarre et seuls les appels d'administration
+    # échouent — l'échec reste au bon endroit.
+    client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:}
 
-  # Doit correspondre exactement au champ iss du JWT
-  issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/alterneo}
+  # Hors Docker, ces deux adresses sont la même : le navigateur et le service
+  # voient Keycloak au même endroit. La distinction n'existe qu'à l'intérieur
+  # du réseau Docker, où docker-compose surcharge jwk-set-uri avec le nom
+  # interne « keycloak » tout en gardant « localhost » comme émetteur attendu.
+  #
+  #   issuer-uri   l'émetteur ATTENDU dans le jeton (vu du navigateur)
+  #   jwk-set-uri  l'adresse où CHERCHER les clés publiques
+  jwk-set-uri: "${KEYCLOAK_JWK_SET_URI:http://localhost:${KEYCLOAK_PORT:8180}/realms/alterneo/protocol/openid-connect/certs}"
+  issuer-uri: "${KEYCLOAK_ISSUER_URI:http://localhost:${KEYCLOAK_PORT:8180}/realms/alterneo}"

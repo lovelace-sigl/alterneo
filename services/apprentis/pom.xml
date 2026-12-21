@@ -81,6 +81,31 @@
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
       </plugin>
+
+      <!--
+        Active le profil « test » pour toutes les exécutions de tests, ce qui
+        charge src/test/resources/application-test.yml PAR-DESSUS le fichier
+        application.yml du service.
+
+        Pourquoi un profil plutôt qu'un simple application.yml de test : un
+        fichier de test portant le MÊME nom ne complète pas celui du service,
+        il le REMPLACE. Les clés absentes du fichier de test disparaissent
+        alors, et les composants qui en dépendent cassent — c'est exactement
+        ce qui est arrivé à spring.application.name, injecté par PingController.
+        Un fichier de profil, lui, s'ajoute par-dessus sans rien effacer.
+
+        Le réglage est ici et non dans une annotation : tout nouveau test en
+        bénéficie sans que son auteur ait à y penser.
+      -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <systemPropertyVariables>
+            <spring.profiles.active>test</spring.profiles.active>
+          </systemPropertyVariables>
+        </configuration>
+      </plugin>
     </plugins>
   </build>
 
