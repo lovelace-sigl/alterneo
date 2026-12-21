@@ -47,13 +47,19 @@
          couverture uniquement : ces classes restent analysées pour les
          bugs et la sécurité. -->
     <sonar.coverage.exclusions>**/*Application.java</sonar.coverage.exclusions>
+
+    <!-- Le SecurityConfig de projets reprend celui d'apprentis (validation des JWT
+         Keycloak, lecture des rôles du realm). Exclu de la détection de duplication
+         en attendant un module commun : voir le ticket d'extraction. -->
+    <sonar.cpd.exclusions>**/projets/config/SecurityConfig.java</sonar.cpd.exclusions>
   </properties>
 
   <modules>
     <module>services/apprentis</module>
     <module>services/gateway</module>
+    <module>services/projets</module>
     <!-- Les autres services s'ajoutent ici au fur et à mesure :
-         projets, ressources, reunions, appreciations, notifications -->
+         ressources, reunions, appreciations, notifications -->
   </modules>
 
   <build>

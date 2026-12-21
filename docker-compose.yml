@@ -150,6 +150,40 @@ services:
       retries: 5
       start_period: 40s
     restart: unless-stopped
+  # --- Microservice Projets ----------------------------------------------
+  projets:
+    build:
+      context: .
+      dockerfile: services/projets/Dockerfile
+    image: alterneo/projets:dev
+    container_name: alterneo-projets
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+    ports:
+      - "${PROJETS_PORT:-8082}:8082"
+
+    environment:
+      PROJETS_PORT: 8082
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/projets_db
+      SPRING_DATASOURCE_USERNAME: projets
+      SPRING_DATASOURCE_PASSWORD: ${SERVICE_DB_PASSWORD:?Manquant — voir .env.example}
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8180/realms/alterneo/protocol/openid-connect/certs
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/alterneo
+
+    healthcheck:
+      test: [ "CMD", "wget", "-qO-", "http://localhost:8082/actuator/health" ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+
+    restart: unless-stopped
 
 # --- Volumes --------------------------------------------------------------
 volumes:
@@ -160,3 +194,6 @@ volumes:
 networks:
   default:
     name: alterneo
+
+
+
