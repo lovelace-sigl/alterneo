@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:reel": "vite --mode reel",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
