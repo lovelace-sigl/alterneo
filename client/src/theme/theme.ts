@@ -71,6 +71,9 @@ const shadows = Array.from({ length: 25 }, (_, i) =>
 /* 3. Le thème                                                          */
 /* ------------------------------------------------------------------ */
 export const theme = createTheme({
+  // Version 1.2 : les valeurs du thème deviennent des variables CSS. Le calendrier
+  // (FullCalendar) les lit pour reprendre la charte sans recopier les couleurs.
+  cssVariables: true,
   breakpoints: { values: bp },
 
   palette: {

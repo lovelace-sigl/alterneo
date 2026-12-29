@@ -20,7 +20,14 @@ export const routes: RouteObject[] = [
     ),
     children: [
       { index: true, element: <PageProvisoire titre="Alternéo" /> },
-      { path: 'emploi-du-temps', element: <PageProvisoire titre="Mon emploi du temps" /> }, // P01
+      {
+        // P01. Chargée seulement à l'ouverture de la page (lazy) : le calendrier
+        // est lourd, inutile de le faire télécharger à ceux qui ne l'ouvrent pas.
+        path: 'emploi-du-temps',
+        lazy: async () => ({
+          Component: (await import('../emploiDuTemps/PageEmploiDuTemps')).default,
+        }),
+      },
       { path: 'projets', element: <PageProvisoire titre="Projets" /> }, // P03
       { path: 'reunions', element: <PageProvisoire titre="Réunions" /> },
       { path: 'mes-appreciations', element: <PageProvisoire titre="Mes appréciations" /> },
