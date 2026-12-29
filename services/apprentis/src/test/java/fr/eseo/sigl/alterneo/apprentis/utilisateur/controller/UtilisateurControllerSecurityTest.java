@@ -43,7 +43,7 @@ class UtilisateurControllerSecurityTest {
     @Test
     void resetUserPassword_shouldReturn204_whenUserIsAdmin() throws Exception {
 
-        mockMvc.perform(post("/api/admin/users/{userId}/reset-password", USER_ID)
+        mockMvc.perform(post("/api/apprentis/admin/users/{userId}/reset-password", USER_ID)
                         .with(jwt().authorities(
                                 new SimpleGrantedAuthority("ROLE_ADMIN")
                         )))
@@ -55,7 +55,7 @@ class UtilisateurControllerSecurityTest {
     @Test
     void resetUserPassword_shouldReturn403_whenUserIsNotAdmin() throws Exception {
 
-        mockMvc.perform(post("/api/admin/users/{userId}/reset-password", USER_ID)
+        mockMvc.perform(post("/api/apprentis/admin/users/{userId}/reset-password", USER_ID)
                         .with(jwt().authorities(
                                 new SimpleGrantedAuthority("ROLE_APPRENTI")
                         )))
@@ -67,7 +67,7 @@ class UtilisateurControllerSecurityTest {
     @Test
     void resetUserPassword_shouldReturn401_whenUserIsNotAuthenticated() throws Exception {
 
-        mockMvc.perform(post("/api/admin/users/{userId}/reset-password", USER_ID))
+        mockMvc.perform(post("/api/apprentis/admin/users/{userId}/reset-password", USER_ID))
                 .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(keycloakAdminService);
@@ -76,7 +76,7 @@ class UtilisateurControllerSecurityTest {
     @Test
     void resetUserPassword_shouldReturn400_whenUserIdIsInvalid() throws Exception {
 
-        mockMvc.perform(post("/api/admin/users/{userId}/reset-password", "invalid-uuid")
+        mockMvc.perform(post("/api/apprentis/admin/users/{userId}/reset-password", "invalid-uuid")
                         .with(jwt().authorities(
                                 new SimpleGrantedAuthority("ROLE_ADMIN")
                         )))

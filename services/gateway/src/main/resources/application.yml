@@ -17,13 +17,26 @@ spring:
   cloud:
     gateway:
       routes:
-        # Une route par microservice. Les suivantes s'ajoutent ici au fur
-        # et à mesure : projets, ressources, reunions, appreciations,
-        # notifications.
+        # UNE ROUTE PAR MICROSERVICE, UN PRÉFIXE PAR SERVICE.
+        #
+        # La règle « un préfixe d'URL, un service » n'est pas cosmétique :
+        # sans elle, un service qui expose un chemin hors de son préfixe
+        # demande une route supplémentaire pointant vers la même cible, et
+        # cette configuration devient illisible dès le troisième service.
+        # Tout ce qu'expose le service Apprentis vit donc sous
+        # /api/apprentis/, administration des comptes comprise.
+        #
+        # Les suivantes s'ajoutent ici au fur et à mesure : ressources,
+        # reunions, appreciations, notifications.
         - id: apprentis
           uri: "${APPRENTIS_URI:http://localhost:${APPRENTIS_PORT:8081}}"
           predicates:
             - Path=/api/apprentis/**
+
+        - id: projets
+          uri: "${PROJETS_URI:http://localhost:${PROJETS_PORT:8082}}"
+          predicates:
+            - Path=/api/projets/**
 
       # CORS déclaré ICI ET NULLE PART AILLEURS. Si un microservice le
       # configure aussi, le navigateur reçoit les en-têtes en double et

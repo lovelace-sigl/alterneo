@@ -210,6 +210,27 @@ versions.
 La passerelle d'API écoute sur 8080 et constitue le seul point d'entrée.
 Keycloak, le serveur d'identité, écoute sur 8180.
 
+### Ajouter un service : trois déclarations obligatoires
+
+Un microservice qui compile n'est pas un microservice livré. Trois endroits
+doivent le connaître, **dans la même pull request que son code** :
+
+| Où | Quoi | Sans ça |
+|---|---|---|
+| `services/gateway/.../application.yml` | une route `/api/<service>/**` | le client React ne peut pas l'atteindre : la passerelle est le seul point exposé |
+| `.github/workflows/ci.yml` | une entrée dans le bloc `filters` | son code n'est ni compilé, ni testé, ni analysé — et rien ne passe au rouge |
+| `docker-compose.yml` | le service et son `*_URI` sur la passerelle | il ne démarre pas en local |
+
+Le travail `detect` vérifie le deuxième point et fait échouer la chaîne si un
+répertoire de `services/` n'a pas de filtre. Les deux autres se voient à la
+relecture.
+
+**Un préfixe d'URL, un service.** Tout ce qu'expose un service vit sous son
+propre préfixe — l'administration des comptes du service Apprentis est sous
+`/api/apprentis/admin/`, pas sous `/api/admin/`. Sans cette règle, chaque
+exception demande une route supplémentaire vers la même cible, et la
+configuration de la passerelle devient illisible dès le troisième service.
+
 ---
 
 ## Travailler sur un service sans Docker

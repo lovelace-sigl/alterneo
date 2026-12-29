@@ -24,7 +24,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestPropertySource(properties = {
         "spring.cloud.gateway.routes[0].id=apprentis",
         "spring.cloud.gateway.routes[0].uri=http://localhost:9",
-        "spring.cloud.gateway.routes[0].predicates[0]=Path=/api/apprentis/**"
+        "spring.cloud.gateway.routes[0].predicates[0]=Path=/api/apprentis/**",
+        "spring.cloud.gateway.routes[1].id=projets",
+        "spring.cloud.gateway.routes[1].uri=http://localhost:9",
+        "spring.cloud.gateway.routes[1].predicates[0]=Path=/api/projets/**"
 })
 class GatewayApplicationTests {
 
@@ -41,6 +44,14 @@ class GatewayApplicationTests {
     @DisplayName("Sans jeton, une route protégée répond 401 et non 404 ou 500")
     void sansJetonCestUn401() {
         client.get().uri("/api/apprentis/ping")
+                .exchange()
+                .expectStatus().isUnauthorized();
+    }
+
+    @Test
+    @DisplayName("Sans jeton, la route du service Projets répond 401 elle aussi")
+    void projetsExigeUnJeton() {
+        client.get().uri("/api/projets")
                 .exchange()
                 .expectStatus().isUnauthorized();
     }

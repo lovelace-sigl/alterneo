@@ -56,9 +56,9 @@ jobs:
             gateway:
               - 'services/gateway/**'
               - 'pom.xml'
-            # projets:
-            #   - 'services/projets/**'
-            #   - 'pom.xml'
+            projets:
+              - 'services/projets/**'
+              - 'pom.xml'
             # ressources:
             #   - 'services/ressources/**'
             #   - 'pom.xml'
@@ -83,6 +83,44 @@ jobs:
             client:
               - 'client/**'
               - '.github/workflows/ci.yml'
+
+      # --- Garde-fou -------------------------------------------------------
+      # Un service livré sans entrée dans les filtres ci-dessus est un service
+      # que la chaîne ne compile pas, ne teste pas et n'analyse pas — sans que
+      # rien ne passe au rouge. C'est arrivé au service Projets : fusionné sur
+      # main sans qu'une seule de ses lignes ne soit vérifiée, parce que son
+      # filtre était resté en commentaire.
+      #
+      # Cette étape compare les répertoires de services/ aux filtres déclarés
+      # et fait échouer la chaîne s'il en manque un. Le coût est de quelques
+      # secondes ; le défaut qu'elle attrape est invisible autrement.
+      - name: Chaque service doit avoir un filtre
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+
+          texte = pathlib.Path('.github/workflows/ci.yml').read_text()
+
+          # Le bloc « filters: | » du PREMIER paths-filter, borné à l'étape
+          # suivante pour ne pas happer celui du client.
+          bloc = texte.split('filters: |', 1)[1].split('\n      - uses:', 1)[0]
+
+          # Une clé active tient en douze espaces puis un nom ; une clé
+          # commentée commence par un dièse et n'est donc pas capturée.
+          declares = set(re.findall(r'^ {12}([a-z0-9-]+):\s*$', bloc, re.M))
+
+          presents = {p.name for p in pathlib.Path('services').iterdir() if p.is_dir()}
+
+          manquants = sorted(presents - declares)
+          if manquants:
+              print("Services sans filtre dans ci.yml : " + ", ".join(manquants))
+              print("Ajoute leur entrée dans le bloc « filters » du job detect,")
+              print("sinon leur code ne sera ni compilé ni analysé.")
+              sys.exit(1)
+
+          print("Filtres déclarés  : " + ", ".join(sorted(declares)))
+          print("Services présents : " + ", ".join(sorted(presents)))
+          PY
 
   # --- 2. Construire et tester chaque service changé -----------------------
   build:
