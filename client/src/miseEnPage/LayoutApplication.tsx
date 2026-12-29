@@ -19,6 +19,7 @@ import { aAcces } from '../authentification/roles'
 import { useSession } from '../authentification/session'
 import tokens from '../theme/tokens.json'
 import type { EntreeMenu } from './entreesMenu'
+import MenuCompte from './MenuCompte'
 
 const LARGEUR_MENU = tokens.miseEnPage.largeurMenuLateral
 
@@ -91,6 +92,10 @@ export default function LayoutApplication({ entrees, children }: Props) {
             </IconButton>
           )}
           <Box component="img" src="/alterneo-logo.svg" alt="Alternéo" sx={{ width: LARGEUR_LOGO }} />
+          {/* ml: 'auto' pousse le compte tout à droite de la barre. */}
+          <Box sx={{ ml: 'auto' }}>
+            <MenuCompte />
+          </Box>
         </Toolbar>
       </AppBar>
 

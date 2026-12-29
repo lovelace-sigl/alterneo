@@ -27,6 +27,7 @@ describe('LayoutApplication', () => {
 
     expect(screen.getByRole('img', { name: 'Alternéo' })).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Menu principal' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Mon compte/ })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Mon emploi du temps' })).toHaveAttribute(
       'href',
       '/emploi-du-temps',
