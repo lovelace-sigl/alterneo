@@ -80,7 +80,27 @@ puis ajoute sa route dans `routes.tsx`. Si tu oublies la route, un test échoue.
 Une adresse inconnue affiche la page introuvable, et `/acces-refuse` la page
 accès refusé.
 
+## Appeler l'API
+
+Les appels passent par la passerelle (`http://localhost:8080` en local, ou la
+valeur de `VITE_API_URL`). `src/api/lireJson.ts` fait l'appel et renvoie une
+`ErreurApi` avec le code HTTP si la réponse n'est pas un succès.
+
+En attendant que le client sache se connecter (U01), `npm run dev` utilise une
+fausse API qui répond au format des vraies routes (`src/mocks`). Les tests
+l'utilisent aussi : un test peut changer une réponse avec `serveur.use(...)`
+pour simuler une liste vide ou une panne. La fausse API n'est pas incluse dans
+le build de production.
+
+## Mon emploi du temps (P01)
+
+L'écran est dans `src/emploiDuTemps`. Il lit les routes
+`/api/apprentis/moi/calendrier` et `/api/apprentis/moi/examens` (contrat dans
+l'issue #24) et les affiche avec FullCalendar : la semaine sur ordinateur, une
+liste sur mobile. Le calendrier reprend les couleurs de la charte grâce au thème
+en variables CSS (charte 1.2). La page n'est téléchargée qu'à son ouverture.
+
 ## À venir
 
 - la connexion Keycloak (U01), avec la redirection selon le rôle et le filtrage du menu
-- les écrans métier, à commencer par P01 « Mon emploi du temps »
+- le branchement de P01 sur les vraies routes, puis les réunions et les jalons
