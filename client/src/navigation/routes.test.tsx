@@ -96,8 +96,13 @@ describe('droits par rôle', () => {
     expect(titre('Tableau de bord')).toBeInTheDocument()
   })
 
-  // Une majuscule ou une page plus profonde ne doivent pas contourner le contrôle.
-  it.each(['/admin/utilisateurs', '/Admin/Utilisateurs', '/admin/utilisateurs/12'])(
+  // Aucune autre façon d'écrire l'adresse ne doit contourner le contrôle (%75 = « u »).
+  it.each([
+    '/admin/utilisateurs',
+    '/Admin/Utilisateurs',
+    '/admin/utilisateurs/12',
+    '/admin/%75tilisateurs',
+  ])(
     "refuse %s à l'apprenti",
     (adresse) => {
       afficherA(adresse, ['APPRENTI'])
@@ -110,6 +115,8 @@ describe('droits par rôle', () => {
     afficherA('/', [])
 
     expect(titre('Accès refusé')).toBeInTheDocument()
-    expect(rubriques()).toContain('Mon profil')
+    expect(screen.getByText(/Aucun rôle n’est associé à votre compte/)).toBeInTheDocument()
+    // Ce lien ramènerait ici : il ne servirait à rien.
+    expect(screen.queryByRole('link', { name: 'Revenir à l’accueil' })).not.toBeInTheDocument()
   })
 })

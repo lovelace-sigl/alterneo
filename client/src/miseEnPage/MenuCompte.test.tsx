@@ -32,11 +32,11 @@ describe('MenuCompte', () => {
     expect(screen.getByText('Chef de projet, Ressources humaines')).toBeInTheDocument()
   })
 
-  it('sous 900 px, ne garde que les initiales, avec un nom lu par les lecteurs d’écran', () => {
+  it('sous 900 px, ne garde que les initiales, avec le nom et le rôle lus par les lecteurs d’écran', () => {
     afficher(375)
 
     expect(screen.queryByText('Léa Morel')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Mon compte : Léa Morel' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Mon compte : Léa Morel, Apprenti' })).toBeInTheDocument()
   })
 
   it('permet de se déconnecter', () => {

@@ -35,7 +35,7 @@ async function ouvrirSessionSimulee(): Promise<Session> {
   // VITE_ROLES choisit les rôles, par exemple : VITE_ROLES=RH npm run dev
   const { creerSessionSimulee } = await import('./authentification/sessionSimulee')
   const roles: string | undefined = import.meta.env.VITE_ROLES
-  return creerSessionSimulee(roles === undefined ? undefined : rolesConnus(roles.split(',')))
+  return creerSessionSimulee(roles === undefined ? undefined : rolesConnus(roles.split(/\s*,\s*/)))
 }
 
 // La session s'ouvre avant d'afficher l'application : aucune page n'est visible sans connexion.

@@ -17,6 +17,7 @@ import { useSession } from '../authentification/session'
 // À droite de la barre du haut : la personne connectée, et la déconnexion (maquette 1.6.b).
 export default function MenuCompte() {
   const { nom, roles, deconnecter } = useSession()
+  const libelleRoles = roles.map((role) => LIBELLES_ROLES[role]).join(', ')
   const theme = useTheme()
   const ordinateur = useMediaQuery(theme.breakpoints.up('md'), { noSsr: true })
   // Le menu s'ouvre sous l'élément gardé ici. null : le menu est fermé.
@@ -26,7 +27,7 @@ export default function MenuCompte() {
     <>
       <Button
         color="inherit"
-        aria-label={`Mon compte : ${nom}`}
+        aria-label={`Mon compte : ${nom}, ${libelleRoles || 'aucun rôle'}`}
         aria-haspopup="menu"
         aria-expanded={ancre !== null}
         onClick={(evenement) => setAncre(evenement.currentTarget)}
@@ -41,7 +42,7 @@ export default function MenuCompte() {
               {nom}
             </Typography>
             <Typography variant="caption" component="div" color="textSecondary">
-              {roles.map((role) => LIBELLES_ROLES[role]).join(', ')}
+              {libelleRoles}
             </Typography>
           </Box>
         )}
