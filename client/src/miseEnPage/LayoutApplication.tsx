@@ -15,6 +15,8 @@ import {
 } from '@mui/material'
 import MenuOutlined from '@mui/icons-material/MenuOutlined'
 import { NavLink } from 'react-router'
+import { aAcces } from '../authentification/roles'
+import { useSession } from '../authentification/session'
 import tokens from '../theme/tokens.json'
 import type { EntreeMenu } from './entreesMenu'
 
@@ -41,6 +43,8 @@ type Props = {
  *   (40 px à la souris, 48 px sur écran tactile, réglé par le thème).
  */
 export default function LayoutApplication({ entrees, children }: Props) {
+  const { roles } = useSession()
+  const entreesPermises = entrees.filter((entree) => aAcces(roles, entree.roles))
   const theme = useTheme()
   // noSsr : l'application ne tourne que dans le navigateur, on lit la largeur dès
   // le premier affichage au lieu d'afficher d'abord la version mobile.
@@ -50,7 +54,7 @@ export default function LayoutApplication({ entrees, children }: Props) {
   const menu = (
     <Box component="nav" aria-label="Menu principal">
       <List>
-        {entrees.map(({ libelle, chemin, Icone }) => (
+        {entreesPermises.map(({ libelle, chemin, Icone }) => (
           // NavLink met la classe "active" sur la rubrique ouverte (le sx ci-dessous
           // la surligne) et aria-current="page" pour les lecteurs d'écran.
           // Le onClick referme le tiroir sur mobile, car la page ne se recharge plus.

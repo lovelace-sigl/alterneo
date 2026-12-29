@@ -1,15 +1,26 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
+import FournisseurAuthentification from '../authentification/FournisseurAuthentification'
+import { ROLES, type Role } from '../authentification/roles'
+import { creerSessionSimulee } from '../authentification/sessionSimulee'
 import { ENTREES_MENU } from '../miseEnPage/entreesMenu'
 import { simulerLargeur } from '../test/simulerLargeur'
 import { routes } from './routes'
 
 // Routeur en mémoire : il démarre sur l'adresse voulue, sans vrai navigateur.
-function afficherA(adresse: string) {
+// Par défaut la personne a tous les rôles, pour pouvoir ouvrir toutes les pages.
+function afficherA(adresse: string, roles: Role[] = [...ROLES]) {
   simulerLargeur(1440)
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [adresse] })} />)
+  render(
+    <FournisseurAuthentification session={creerSessionSimulee(roles)}>
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [adresse] })} />
+    </FournisseurAuthentification>,
+  )
 }
+
+const titre = (nom: string) => screen.queryByRole('heading', { level: 1, name: nom })
+const rubriques = () => screen.getAllByRole('link').map((lien) => lien.textContent)
 
 describe('routes', () => {
   it('affiche la page de la rubrique et la marque comme courante dans le menu', () => {
@@ -31,7 +42,8 @@ describe('routes', () => {
   it.each(ENTREES_MENU)('$libelle a une route ($chemin)', ({ chemin }) => {
     afficherA(chemin)
 
-    expect(screen.queryByRole('heading', { name: 'Page introuvable' })).not.toBeInTheDocument()
+    expect(titre('Page introuvable')).not.toBeInTheDocument()
+    expect(titre('Accès refusé')).not.toBeInTheDocument()
   })
 
   it('affiche la page introuvable pour une adresse inconnue', () => {
@@ -44,5 +56,60 @@ describe('routes', () => {
     afficherA('/acces-refuse')
 
     expect(screen.getByRole('heading', { level: 1, name: 'Accès refusé' })).toBeInTheDocument()
+  })
+})
+
+describe('droits par rôle', () => {
+  it("l'apprenti ne voit que ses rubriques", () => {
+    afficherA('/profil', ['APPRENTI'])
+
+    expect(rubriques()).toEqual([
+      'Mon emploi du temps',
+      'Projets',
+      'Réunions',
+      'Mes appréciations',
+      'Mon profil',
+    ])
+  })
+
+  it("l'école ne voit jamais les projets", () => {
+    afficherA('/profil', ['ECOLE'])
+
+    expect(rubriques()).toEqual(['Apprentis', 'Mon profil'])
+  })
+
+  it('un cumul de rôles réunit les rubriques', () => {
+    afficherA('/profil', ['CHEF_PROJET', 'MAITRE_APPRENTISSAGE'])
+
+    expect(rubriques()).toEqual([
+      'Projets',
+      'Réunions',
+      'Affectations à valider',
+      'Apprentis',
+      'Mon profil',
+    ])
+  })
+
+  it("l'accueil mène à la page du rôle", () => {
+    afficherA('/', ['RH'])
+
+    expect(titre('Tableau de bord')).toBeInTheDocument()
+  })
+
+  // Une majuscule ou une page plus profonde ne doivent pas contourner le contrôle.
+  it.each(['/admin/utilisateurs', '/Admin/Utilisateurs', '/admin/utilisateurs/12'])(
+    "refuse %s à l'apprenti",
+    (adresse) => {
+      afficherA(adresse, ['APPRENTI'])
+
+      expect(titre('Accès refusé')).toBeInTheDocument()
+    },
+  )
+
+  it('sans rôle connu, affiche accès refusé', () => {
+    afficherA('/', [])
+
+    expect(titre('Accès refusé')).toBeInTheDocument()
+    expect(rubriques()).toContain('Mon profil')
   })
 })
