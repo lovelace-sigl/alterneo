@@ -9,4 +9,7 @@ public interface ContactRepository extends JpaRepository<ContactEcole, Long> {
     boolean existsByEcoleIdAndEmailIgnoreCase(Long ecoleId, String email);
 
     List<ContactEcole> findByEcoleIdOrderByNom(Long ecoleId);
+        List<ContactEcole> findByEmailIgnoreCase(String email);
+
+    boolean existsByEcoleIdAndEmailIgnoreCaseAndIdNot(Long ecoleId, String email, Long id);
 }

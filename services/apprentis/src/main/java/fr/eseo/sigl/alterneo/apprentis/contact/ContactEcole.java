@@ -41,4 +41,8 @@ public class ContactEcole {
     public String getTelephone() { return telephone; }
     public TypeContact getType() { return type; }
     public Ecole getEcole() { return ecole; }
+        public void mettreAJourCoordonnees(String email, String telephone) {
+        this.email = email.trim().toLowerCase();
+        this.telephone = (telephone == null || telephone.isBlank()) ? null : telephone.trim();
+    }
 }
