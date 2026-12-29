@@ -1,8 +1,18 @@
 package fr.eseo.sigl.alterneo.apprentis.apprenti;
 
-import fr.eseo.sigl.alterneo.apprentis.ecole.Ecole;
-import jakarta.persistence.*;
 import java.time.LocalDate;
+
+import fr.eseo.sigl.alterneo.apprentis.ecole.Ecole;
+import fr.eseo.sigl.alterneo.apprentis.maitre.MaitreApprentissage;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "apprenti")
@@ -30,6 +40,9 @@ public class Apprenti {
     @ManyToOne(optional = false)
     private Ecole ecole;
 
+        @ManyToOne
+    private MaitreApprentissage maitre;
+
     protected Apprenti() { }
 
     public Apprenti(ApprentiRequest r, Ecole ecole) {
@@ -54,4 +67,6 @@ public class Apprenti {
     public LocalDate getDateFin() { return dateFin; }
     public String getServiceAccueil() { return serviceAccueil; }
     public Ecole getEcole() { return ecole; }
+        public MaitreApprentissage getMaitre() { return maitre; }
+    public void setMaitre(MaitreApprentissage maitre) { this.maitre = maitre; }
 }
