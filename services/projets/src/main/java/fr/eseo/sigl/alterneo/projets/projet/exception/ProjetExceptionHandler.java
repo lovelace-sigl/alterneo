@@ -22,4 +22,9 @@ public class ProjetExceptionHandler {
                 "Requête illisible : vérifier le JSON et le format des dates (AAAA-MM-JJ)"
         );
     }
+
+    @ExceptionHandler(ProjetIntrouvableException.class)
+    public ProblemDetail projetIntrouvable(ProjetIntrouvableException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
 }

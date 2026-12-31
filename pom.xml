@@ -53,6 +53,12 @@
          en attendant un module commun : voir le ticket d'extraction. -->
     <sonar.cpd.exclusions>**/projets/config/SecurityConfig.java</sonar.cpd.exclusions>
   </properties>
+  <dependencies>
+    <dependency>
+      <groupId>jakarta.persistence</groupId>
+      <artifactId>jakarta.persistence-api</artifactId>
+    </dependency>
+  </dependencies>
 
   <modules>
     <module>services/apprentis</module>
@@ -90,6 +96,14 @@
             </goals>
           </execution>
         </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <configuration>
+          <source>8</source>
+          <target>8</target>
+        </configuration>
       </plugin>
     </plugins>
   </build>

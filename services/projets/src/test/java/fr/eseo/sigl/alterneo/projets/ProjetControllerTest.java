@@ -8,8 +8,10 @@ import java.net.URI;
 import java.time.LocalDate;
 import java.util.UUID;
 
+import fr.eseo.sigl.alterneo.projets.projet.Projet;
 import fr.eseo.sigl.alterneo.projets.projet.ProjetRequest;
 import fr.eseo.sigl.alterneo.projets.projet.ProjetResponse;
+import fr.eseo.sigl.alterneo.projets.projet.Visibilite;
 import fr.eseo.sigl.alterneo.projets.projet.controller.ProjetController;
 import fr.eseo.sigl.alterneo.projets.projet.service.ProjetService;
 
@@ -38,8 +40,8 @@ class ProjetControllerTest {
         UUID id = UUID.randomUUID();
 
         ProjetRequest request = new ProjetRequest("Projet", null, "ESEO", debut, fin);
-        ProjetResponse attendu =
-                new ProjetResponse(id, "Projet", null, "ESEO", debut, fin, "cp-1");
+        ProjetResponse attendu = new ProjetResponse(
+                id, "Projet", null, "ESEO", debut, fin, "cp-1", Visibilite.RESTREINT);
 
         Jwt jwt = Jwt.withTokenValue("token")
                 .header("alg", "none")
@@ -54,5 +56,13 @@ class ProjetControllerTest {
         assertEquals(URI.create("/api/projets/" + id), response.getHeaders().getLocation());
         assertEquals(attendu, response.getBody());
         verify(service).creer(request, "cp-1");
+    }
+
+    @Test
+    void nouveauProjet_shouldBeRestreint_whenCreated() {
+        Projet projet = new Projet("Projet", null, "ESEO",
+                LocalDate.of(2027, 1, 4), LocalDate.of(2027, 6, 30), "cp-1");
+
+        assertEquals(Visibilite.RESTREINT, projet.getVisibilite());
     }
 }
