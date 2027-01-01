@@ -178,6 +178,10 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${SERVICE_DB_PASSWORD:?Manquant — voir .env.example}
       KEYCLOAK_JWK_SET_URI: http://keycloak:8180/realms/alterneo/protocol/openid-connect/certs
       KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/alterneo
+      KEYCLOAK_SERVER_URL: http://keycloak:8180
+      KEYCLOAK_REALM: alterneo
+      KEYCLOAK_ADMIN_CLIENT_ID: ${KEYCLOAK_ADMIN_CLIENT_ID:?Manquant dans .env}
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:?Manquant dans .env}
 
     healthcheck:
       test: [ "CMD", "wget", "-qO-", "http://localhost:8082/actuator/health" ]
