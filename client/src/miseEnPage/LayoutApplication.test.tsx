@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
+import FournisseurAuthentification from '../authentification/FournisseurAuthentification'
+import { creerSessionSimulee } from '../authentification/sessionSimulee'
 import { simulerLargeur } from '../test/simulerLargeur'
 import LayoutApplication from './LayoutApplication'
 import { ENTREES_MENU } from './entreesMenu'
@@ -8,11 +10,13 @@ import { ENTREES_MENU } from './entreesMenu'
 function afficher() {
   // NavLink ne marche qu'à l'intérieur d'un routeur : MemoryRouter en fournit un pour le test.
   render(
-    <MemoryRouter>
-      <LayoutApplication entrees={ENTREES_MENU}>
-        <p>Contenu de la page</p>
-      </LayoutApplication>
-    </MemoryRouter>,
+    <FournisseurAuthentification session={creerSessionSimulee()}>
+      <MemoryRouter>
+        <LayoutApplication entrees={ENTREES_MENU}>
+          <p>Contenu de la page</p>
+        </LayoutApplication>
+      </MemoryRouter>
+    </FournisseurAuthentification>,
   )
 }
 
@@ -23,6 +27,7 @@ describe('LayoutApplication', () => {
 
     expect(screen.getByRole('img', { name: 'Alternéo' })).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Menu principal' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Mon compte/ })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Mon emploi du temps' })).toHaveAttribute(
       'href',
       '/emploi-du-temps',
