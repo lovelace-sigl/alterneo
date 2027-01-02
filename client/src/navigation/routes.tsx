@@ -1,4 +1,6 @@
 import { Outlet, type RouteObject } from 'react-router'
+import RedirectionParRole from '../authentification/RedirectionParRole'
+import RouteProtegee from '../authentification/RouteProtegee'
 import LayoutApplication from '../miseEnPage/LayoutApplication'
 import { ENTREES_MENU } from '../miseEnPage/entreesMenu'
 import PageAccesRefuse from '../pages/PageAccesRefuse'
@@ -9,17 +11,19 @@ import PageProvisoire from '../pages/PageProvisoire'
 // LayoutApplication, à l'endroit du <Outlet /> (l'emplacement où React Router
 // affiche la page de l'adresse courante).
 // Pour brancher ton écran, remplace la PageProvisoire de ta route par ton composant.
-// TODO(U01) : rediriger "/" selon le rôle et protéger les routes.
+// RouteProtegee vérifie le rôle avec les droits écrits dans entreesMenu.ts.
 export const routes: RouteObject[] = [
   {
     path: '/',
     element: (
-      <LayoutApplication entrees={ENTREES_MENU}>
-        <Outlet />
-      </LayoutApplication>
+      <RouteProtegee>
+        <LayoutApplication entrees={ENTREES_MENU}>
+          <Outlet />
+        </LayoutApplication>
+      </RouteProtegee>
     ),
     children: [
-      { index: true, element: <PageProvisoire titre="Alternéo" /> },
+      { index: true, element: <RedirectionParRole /> },
       {
         // P01. Chargée seulement à l'ouverture de la page (lazy) : le calendrier
         // est lourd, inutile de le faire télécharger à ceux qui ne l'ouvrent pas.

@@ -12,9 +12,22 @@ export class ErreurApi extends Error {
   }
 }
 
-// TODO(U01) : ajouter le jeton de connexion dans l'en-tête Authorization.
+// Donne le jeton de la personne connectée. main.tsx le branche au démarrage, pour que
+// ce fichier n'ait pas besoin de connaître Keycloak.
+let lireJeton: () => Promise<string | null> = async () => null
+
+export function brancherJeton(lecteur: () => Promise<string | null>) {
+  lireJeton = lecteur
+}
+
 export async function lireJson<T>(chemin: string): Promise<T> {
-  const reponse = await fetch(`${URL_API}${chemin}`, { headers: { Accept: 'application/json' } })
+  const entetes = new Headers({ Accept: 'application/json' })
+  const jeton = await lireJeton()
+  if (jeton) {
+    entetes.set('Authorization', `Bearer ${jeton}`)
+  }
+
+  const reponse = await fetch(`${URL_API}${chemin}`, { headers: entetes })
   if (!reponse.ok) {
     throw new ErreurApi(reponse.status)
   }
