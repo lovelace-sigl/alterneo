@@ -3,8 +3,12 @@ package fr.eseo.sigl.alterneo.projets.projet;
 import java.time.LocalDate;
 import java.util.UUID;
 
+import org.hibernate.annotations.ColumnDefault;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -37,6 +41,12 @@ public class Projet {
     @Column(name = "cp_id", nullable = false, updatable = false)
     private String cpId;
 
+    /** La valeur par défaut en base couvre les projets créés avant C02. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    @ColumnDefault("'RESTREINT'")
+    private Visibilite visibilite = Visibilite.RESTREINT;
+
     protected Projet() {
         // Requis par JPA
     }
@@ -49,6 +59,10 @@ public class Projet {
         this.dateDebut = dateDebut;
         this.dateFin = dateFin;
         this.cpId = cpId;
+    }
+
+    public void changerVisibilite(Visibilite visibilite) {
+        this.visibilite = visibilite;
     }
 
     public UUID getId() {
@@ -79,6 +93,7 @@ public class Projet {
         return cpId;
     }
 
-    public static class ProjetRequest {
+    public Visibilite getVisibilite() {
+        return visibilite;
     }
 }

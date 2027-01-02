@@ -10,7 +10,8 @@ public record ProjetResponse(
         String client,
         LocalDate dateDebut,
         LocalDate dateFin,
-        String cpId
+        String cpId,
+        Visibilite visibilite
 ) {
 
     public static ProjetResponse from(Projet projet) {
@@ -21,7 +22,8 @@ public record ProjetResponse(
                 projet.getClient(),
                 projet.getDateDebut(),
                 projet.getDateFin(),
-                projet.getCpId()
+                projet.getCpId(),
+                projet.getVisibilite()
         );
     }
 }
