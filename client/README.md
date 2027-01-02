@@ -86,11 +86,37 @@ Les appels passent par la passerelle (`http://localhost:8080` en local, ou la
 valeur de `VITE_API_URL`). `src/api/lireJson.ts` fait l'appel et renvoie une
 `ErreurApi` avec le code HTTP si la réponse n'est pas un succès.
 
-En attendant que le client sache se connecter (U01), `npm run dev` utilise une
-fausse API qui répond au format des vraies routes (`src/mocks`). Les tests
-l'utilisent aussi : un test peut changer une réponse avec `serveur.use(...)`
-pour simuler une liste vide ou une panne. La fausse API n'est pas incluse dans
-le build de production.
+`lireJson` ajoute le jeton de la personne connectée à chaque appel : un écran n'a
+rien à faire pour ça.
+
+`npm run dev` utilise une fausse API qui répond au format des vraies routes
+(`src/mocks`). Les tests l'utilisent aussi : un test peut changer une réponse avec
+`serveur.use(...)` pour simuler une liste vide ou une panne. La fausse API n'est pas
+incluse dans le build de production.
+
+## Connexion et droits (U01)
+
+Le code est dans `src/authentification`. La session s'ouvre dans `main.tsx`, avant
+l'affichage de la première page. Le jeton reste en mémoire, il n'est jamais écrit
+dans le navigateur.
+
+| Commande | Connexion | Données |
+|---|---|---|
+| `npm run dev` | simulée, sans Docker | fausse API |
+| `npm run dev:reel` | Keycloak (`localhost:8180`) | passerelle (`localhost:8080`) |
+
+Pour voir l'application avec un autre rôle : `VITE_ROLES=RH npm run dev`. Plusieurs
+rôles se séparent par une virgule. La liste des rôles est dans `roles.ts`.
+
+Pour lire la personne connectée dans un composant : `const { nom, roles } = useSession()`.
+
+Les droits d'une rubrique s'écrivent dans `entreesMenu.ts`, avec `roles`. Ils servent
+au menu et à l'adresse tapée à la main, y compris pour les pages en dessous
+(`/projets/12`). Une page qui n'est sous aucune rubrique est ouverte à toute personne
+connectée. Ces contrôles ne concernent que l'affichage : c'est l'API qui protège les
+données.
+
+`VITE_KEYCLOAK_URL` change l'adresse de Keycloak.
 
 ## Mon emploi du temps (P01)
 
@@ -102,5 +128,4 @@ en variables CSS (charte 1.2). La page n'est téléchargée qu'à son ouverture.
 
 ## À venir
 
-- la connexion Keycloak (U01), avec la redirection selon le rôle et le filtrage du menu
 - le branchement de P01 sur les vraies routes, puis les réunions et les jalons
